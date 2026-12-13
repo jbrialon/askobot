@@ -1,5 +1,5 @@
 <template>
-  <main class="experience">
+  <main class="overlay">
     <div class="panel overlay__banner">
       <strong class="overlay__title">Work in Progress</strong>
       <span>Askobot revient bientôt (avant Hearthstone 2)</span>
@@ -63,6 +63,13 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-ui);
+  pointer-events: none;
+}
+
 .overlay__banner {
   position: absolute;
   right: 2rem;
