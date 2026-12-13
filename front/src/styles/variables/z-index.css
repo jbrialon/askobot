@@ -1,0 +1,6 @@
+:root {
+  --z-bg: 10;
+  --z-webgl: 20;
+  --z-ui: 30;
+  --z-debug: 99;
+}

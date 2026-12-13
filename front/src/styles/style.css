@@ -1,0 +1,60 @@
+@import "./variables/typography.css";
+@import "./variables/colors.css";
+@import "./variables/z-index.css";
+@import "./transitions.css";
+@import "./helpers.css";
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: inherit;
+}
+
+html {
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 24px;
+}
+
+body {
+  color: var(--text-color);
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.page {
+  min-height: 100dvh;
+  background-color: var(--bg-color);
+}
+
+.experience {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  z-index: var(--z-webgl);
+}
+
+.webgl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  outline: none;
+}
+
+.tp-dfwv {
+  z-index: var(--z-debug);
+}

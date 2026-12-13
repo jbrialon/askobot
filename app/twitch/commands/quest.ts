@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const questCommand: CommandHandler = {
   name: "quest",
   aliases: ["quests", "quête", "quete", "rewards", "récompenses"],
+  description: "Décrit une quête ou une récompense Battlegrounds",
+  usage: "<quête>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

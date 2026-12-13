@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const cardCommand: CommandHandler = {
   name: "card",
   aliases: ["carte"],
+  description: "Décrit un serviteur Battlegrounds avec son tier",
+  usage: "<carte>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

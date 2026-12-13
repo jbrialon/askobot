@@ -1,0 +1,11 @@
+:root {
+  --bg-color: #1e2931;
+  --panel-color: rgb(30 41 49 / 0.5);
+  --text-color: #ffffff;
+  --border-color: #6b7280;
+  --accent-color: #2cb4f8;
+  --success-color: #4ade80;
+  --error-color: #f87171;
+  --glitch-pink-color: #e0287d;
+  --glitch-cyan-color: #1bc7fb;
+}

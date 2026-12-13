@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const anomalyCommand: CommandHandler = {
   name: "anomaly",
   aliases: ["anomalies", "anomalie"],
+  description: "Décrit une anomalie Battlegrounds",
+  usage: "<anomalie>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

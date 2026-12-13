@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const trinketCommand: CommandHandler = {
   name: "trinket",
   aliases: ["trinkets", "bibelot", "bibelots"],
+  description: "Décrit un bibelot Battlegrounds",
+  usage: "<bibelot>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

@@ -8,6 +8,8 @@ import { askobotCommand } from "./askobot.ts";
 export const arenaRankCommand: CommandHandler = {
   name: "arenarank",
   aliases: ["arena", "ar"],
+  description: "Classement Arène d'un joueur (battletag du streamer par défaut)",
+  usage: "[battletag]",
   cooldown: 0.5,
   excludedChannels: ["lbineau"],
   execute: async (channel: string, user: string, params: string[], msg: ChatMessage): Promise<CommandResponse> => {

@@ -19,6 +19,7 @@ import { oAuthTokenMiddleWare } from "./app/twitch/oauth-token-middleware.ts";
 import { eventSubMiddleware } from "./app/twitch/eventsub-middleware.ts";
 import { cleanupEventSubSubscriptions } from "./app/twitch/eventsub-setup.ts";
 import chatBot from "./app/twitch/chat-bot.ts";
+import commandsRouter from "./app/twitch/commands-router.ts";
 
 // Discord
 import discordBot from "./app/discord/discord-bot.ts";
@@ -54,6 +55,9 @@ async function startServer() {
   app.get("/api/cards", (req, res) => {
     res.sendFile(path.join(projectRoot, "db", "cards.json"));
   });
+
+  // Route for the public list of chat commands
+  app.use("/api/commands", commandsRouter);
 
   // Route for consulting logged interactions
   app.use("/api/interactions", interactionsRouter);

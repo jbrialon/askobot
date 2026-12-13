@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const timewarpCommand: CommandHandler = {
   name: "timewarp",
   aliases: ["warp", "chrono", "chronodistordu"],
+  description: "Décrit une carte Chronodistordu",
+  usage: "<carte>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

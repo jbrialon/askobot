@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const buddyCommand: CommandHandler = {
   name: "buddy",
   aliases: ["companion", "compagnon", "buddies"],
+  description: "Décrit le compagnon d'un héros Battlegrounds",
+  usage: "<héros>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

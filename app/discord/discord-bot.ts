@@ -30,6 +30,11 @@ class DiscordBot extends EventEmitter {
 
     this.setupCommands();
     this.setupEventHandlers();
+
+    if (process.env["DISABLE_BOTS"] === "true") {
+      console.log("[DiscordBot] DISABLE_BOTS is on, not connecting to Discord");
+      return;
+    }
     this.connect();
   }
 

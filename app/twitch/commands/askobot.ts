@@ -6,6 +6,8 @@ import type { CommandHandler, CommandResponse } from "./types.ts";
 export class AskobotCommand implements CommandHandler {
   name = "askowbot";
   aliases = ["askobot"];
+  description = "Pose une question ou discute avec Askobot";
+  usage = "<message>";
   excludedChannels = [];
   cooldown = 0;
   async execute(channel: string, user: string, params: string[], msg: ChatMessage): Promise<CommandResponse> {

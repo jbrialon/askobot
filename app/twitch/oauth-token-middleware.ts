@@ -38,8 +38,10 @@ export async function oAuthTokenMiddleWare(req: Request, res: Response, _next: N
     } catch (error) {
       console.error("Failed to setup EventSub subscriptions after OAuth:", error);
     }
+
+    res.sendStatus(204);
   } catch (err) {
     console.error(err);
+    res.status(500).send("Unable to save the Twitch authorization");
   }
-  res.end();
 }

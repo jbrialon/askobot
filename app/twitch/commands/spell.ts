@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const spellCommand: CommandHandler = {
   name: "spell",
   aliases: ["spells", "sort"],
+  description: "Décrit un sort de taverne Battlegrounds",
+  usage: "<sort>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

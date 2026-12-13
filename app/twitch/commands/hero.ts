@@ -5,6 +5,8 @@ import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
 export const heroCommand: CommandHandler = {
   name: "hero",
   aliases: ["hp", "héro"],
+  description: "Décrit le pouvoir héroïque d'un héros Battlegrounds",
+  usage: "<héros>",
   cooldown: 0,
   excludedChannels: ["lbineau"],
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {

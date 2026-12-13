@@ -27,6 +27,11 @@ class ChatBot extends EventEmitter {
     });
 
     this.setupEventHandlers();
+
+    if (process.env["DISABLE_BOTS"] === "true") {
+      console.log("[ChatBot] DISABLE_BOTS is on, not connecting to Twitch chat");
+      return;
+    }
     this.connect();
   }
 
