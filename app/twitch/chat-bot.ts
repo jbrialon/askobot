@@ -20,6 +20,12 @@ class ChatBot extends EventEmitter {
     this.lastCommandTime = {};
     this.channels = this.config.channels.map((channel) => channel.twitchChannel);
 
+    // Locally, the bot only joins my channel so it never answers on the other streams
+    if (process.env["APP_ENV"] === "development") {
+      this.channels = ["askowbol"];
+      console.log("[ChatBot] Development mode, joining only askowbol");
+    }
+
     this.chatClient = new ChatClient({
       webSocket: true,
       authProvider: staticAuthProvider,
@@ -27,11 +33,6 @@ class ChatBot extends EventEmitter {
     });
 
     this.setupEventHandlers();
-
-    if (process.env["DISABLE_BOTS"] === "true") {
-      console.log("[ChatBot] DISABLE_BOTS is on, not connecting to Twitch chat");
-      return;
-    }
     this.connect();
   }
 

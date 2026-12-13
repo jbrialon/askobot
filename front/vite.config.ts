@@ -14,6 +14,10 @@ export default defineConfig(({ mode }) => {
       // In dev, /api calls go to the Express backend, like they do in production
       proxy: {
         "/api": `http://localhost:${rootEnv.APP_PORT}`,
+        "/socket.io": {
+          target: `http://localhost:${rootEnv.APP_PORT}`,
+          ws: true,
+        },
       },
     },
     resolve: {
