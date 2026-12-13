@@ -1,9 +1,5 @@
 <template>
   <main class="overlay">
-    <div class="panel overlay__banner">
-      <strong class="overlay__title">Work in Progress</strong>
-      <span>Askobot revient bientôt (avant Hearthstone 2)</span>
-    </div>
     <OverlayChat :messages="messages" />
   </main>
 </template>
@@ -68,19 +64,5 @@ export default defineComponent({
   inset: 0;
   z-index: var(--z-ui);
   pointer-events: none;
-}
-
-.overlay__banner {
-  position: absolute;
-  right: 2rem;
-  top: 2rem;
-  padding: 1rem 1.5rem;
-  gap: 0.25rem;
-}
-
-.overlay__title {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 400;
 }
 </style>
