@@ -1,6 +1,6 @@
 import Experience from "../Experience";
 import Environment from "./Environment";
-import Askobot from "./Askobot";
+import Askobot from "./Askobot/Askobot";
 
 export default class World {
   constructor() {

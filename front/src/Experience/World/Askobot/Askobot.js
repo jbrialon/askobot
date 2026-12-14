@@ -1,6 +1,10 @@
 import * as THREE from "three/webgpu";
-import Experience from "../Experience";
-import { gsap } from "gsap";
+import Experience from "../../Experience";
+
+import Appear from "./animations/Appear";
+import Blink from "./animations/Blink";
+import Spin from "./animations/Spin";
+import Zoom from "./animations/Zoom";
 
 export default class Askobot {
   constructor() {
@@ -24,9 +28,6 @@ export default class Askobot {
       //  more momentum on Y axis
       spring: new THREE.Vector3(0.01, 0.02, 0.01),
       damping: new THREE.Vector3(0.9, 0.92, 0.9),
-      spin: {
-        wingRaiseDegrees: 55,
-      },
       leds: {
         intensity: 0.88,
       },
@@ -37,12 +38,14 @@ export default class Askobot {
 
     this.setMaterials();
     this.setModel();
+    this.setRest();
     this.setMovement();
-    this.setZoom();
-    this.setSpin();
+    this.setAnimations();
 
     // Debug
     this.setDebug();
+
+    this.play("appear");
   }
 
   setMaterials() {
@@ -105,6 +108,18 @@ export default class Askobot {
     this.scene.add(this.group);
   }
 
+  // Saved the resting state of the part of the bot for later
+  setRest() {
+    this.rest = {
+      modelPositionY: this.model.position.y,
+      modelRotationY: this.model.rotation.y,
+      lensRotationY: this.lens.body.rotation.y,
+      lensPositionZ: this.lens.body.position.z,
+      antennasZ: this.antennas.map((antenna) => antenna.rotation.z),
+      wingsZ: this.wings.map((wing) => wing.rotation.z),
+    };
+  }
+
   setMovement() {
     this.target = this.options.defaultPosition.clone();
     this.group.position.copy(this.target);
@@ -113,104 +128,23 @@ export default class Askobot {
     this.floatOffset = Math.random() * 10000;
   }
 
-  blinkLed(ledIndex) {
-    const led = this.leds[ledIndex];
-    const restIntensity = this.options.leds.intensity;
-    const peakIntensity = 7;
-
-    gsap.killTweensOf(led.material);
-    led.material.emissiveIntensity = restIntensity;
-
-    // Two quick flashes: snap on, fade off
-    gsap
-      .timeline({ repeat: 1, repeatDelay: 0.08 })
-      .to(led.material, { emissiveIntensity: peakIntensity, duration: 0.05, ease: "none" })
-      .to(led.material, { emissiveIntensity: restIntensity, duration: 0.25, ease: "power2.out" });
-  }
-
-  setZoom() {
-    const { body, glass } = this.lens;
-    const ease = "power1.inOut";
-
-    this.zoomTimeline = gsap.timeline({
-      paused: true,
-      onStart: () => {
-        this.sounds.play("zoom", { volume: 0.3 });
-      },
-    });
-
-    this.zoomTimeline
-      .to(body.rotation, { y: body.rotation.y + Math.PI * 0.15, duration: 0.5, ease }, 0)
-      .to(glass.scale, { y: 1.55, duration: 0.5, ease }, 0)
-      .to(body.rotation, { y: body.rotation.y, duration: 0.4, ease })
-      .to(glass.scale, { y: 1, duration: 0.4, ease }, "<");
-
-    // Push the lens forward, then back
-    this.zoomTimeline
-      .to(body.position, { z: body.position.z + 0.02, duration: 0.4, ease }, 0)
-      .to(body.position, { z: body.position.z, duration: 0.4, ease }, 0.4);
-  }
-
-  zoom() {
-    this.zoomTimeline.restart();
-  }
-
-  setSpin() {
-    this.spinRest = {
-      positionY: this.model.position.y,
-      rotationY: this.model.rotation.y,
-      antennasZ: this.antennas.map((antenna) => antenna.rotation.z),
-      wingsZ: this.wings.map((wing) => wing.rotation.z),
+  setAnimations() {
+    this.animations = {
+      appear: new Appear(this),
+      blink: new Blink(this),
+      spin: new Spin(this),
+      zoom: new Zoom(this),
     };
   }
 
-  spin() {
-    if (this.spinTimeline?.isActive()) return;
+  play(name, options) {
+    const animation = this.animations[name];
+    if (!animation) {
+      console.warn(`Unknown animation: ${name}`);
+      return;
+    }
 
-    const { positionY, rotationY, antennasZ, wingsZ } = this.spinRest;
-    const direction = Math.random() < 0.5 ? -1 : 1;
-    const antennaTilt = Math.PI * -0.15 * direction;
-
-    this.spinTimeline = gsap.timeline({
-      onStart: () => {
-        this.sounds.play("whoosh", { volume: 0.5, rate: 1.3 });
-      },
-      // Back to the same angle without the extra full turn
-      onComplete: () => {
-        this.model.rotation.y = rotationY;
-      },
-    });
-
-    // Dip down, then bounce back up
-    this.spinTimeline
-      .fromTo(this.model.position, { y: positionY }, { y: positionY + 0.04, duration: 0.25, ease: "power1.out" }, 0)
-      .to(this.model.position, { y: positionY, duration: 0.6, ease: "bounce.out" });
-
-    // Full turn, starting just after the dip
-    this.spinTimeline.fromTo(
-      this.model.rotation,
-      { y: rotationY },
-      { y: rotationY + Math.PI * 2 * direction, duration: 0.75, ease: "power2.out" },
-      0.05,
-    );
-
-    // Antennas lean with the turn, then come back
-    this.antennas.forEach((antenna, antennaIndex) => {
-      const restZ = antennasZ[antennaIndex];
-      this.spinTimeline
-        .fromTo(antenna.rotation, { z: restZ }, { z: restZ + antennaTilt, duration: 0.25, ease: "power2.out" }, 0.05)
-        .to(antenna.rotation, { z: restZ, duration: 0.5, ease: "power2.out" }, 0.55);
-    });
-
-    // Wings rise during the turn, then fold back
-    const wingRaise = THREE.MathUtils.degToRad(this.options.spin.wingRaiseDegrees);
-    this.wings.forEach((wing, wingIndex) => {
-      const restZ = wingsZ[wingIndex];
-      const raisedZ = restZ - Math.sign(restZ) * wingRaise;
-      this.spinTimeline
-        .fromTo(wing.rotation, { z: restZ }, { z: raisedZ, duration: 0.3, ease: "power2.out" }, 0.05)
-        .to(wing.rotation, { z: restZ, duration: 0.5, ease: "power2.inOut" }, 0.6);
-    });
+    animation.play(options);
   }
 
   setDebug() {
@@ -231,39 +165,38 @@ export default class Askobot {
         y: { min: -Math.PI, max: Math.PI, step: 0.01 },
         z: { min: -Math.PI, max: Math.PI, step: 0.01 },
       });
-      this.transformFolder.addButton({ title: "Zoom" }).on("click", () => {
-        this.zoom();
-      });
-      this.transformFolder.addButton({ title: "Spin" }).on("click", () => {
-        this.spin();
-      });
-      this.transformFolder.addBinding(this.options.spin, "wingRaiseDegrees", {
-        label: "Spin wings",
-        min: 0,
-        max: 120,
-        step: 1,
+
+      this.animationsFolder = this.debug.ui.addFolder({
+        title: "Animations",
       });
 
-      this.debugFolder = this.debug.ui.addFolder({
+      for (const [name, animation] of Object.entries(this.animations)) {
+        this.animationsFolder.addButton({ title: name }).on("click", () => {
+          this.play(name);
+        });
+        animation.setDebug?.(this.animationsFolder);
+      }
+
+      this.ledsFolder = this.debug.ui.addFolder({
         title: "LEDs",
         expanded: false,
       });
 
-      this.debugFolder.addBinding(this.options.leds, "color", { label: "Color" }).on("change", (event) => {
+      this.ledsFolder.addBinding(this.options.leds, "color", { label: "Color" }).on("change", (event) => {
         this.leds.forEach((led) => {
           led.material.emissive.set(event.value);
         });
       });
 
       this.leds.forEach((led, ledIndex) => {
-        this.debugFolder.addBinding(led.material, "emissiveIntensity", {
+        this.ledsFolder.addBinding(led.material, "emissiveIntensity", {
           label: `LED ${ledIndex + 1}`,
           min: 0,
           max: 10,
           step: 0.01,
         });
-        this.debugFolder.addButton({ title: `Blink LED ${ledIndex + 1}` }).on("click", () => {
-          this.blinkLed(ledIndex);
+        this.ledsFolder.addButton({ title: `Blink LED ${ledIndex + 1}` }).on("click", () => {
+          this.play("blink", { ledIndex });
         });
       });
     }
@@ -274,12 +207,17 @@ export default class Askobot {
     const spring = this.options.spring;
     const damping = this.options.damping;
 
-    this.velocity.x += (this.target.x - position.x) * spring.x;
-    this.velocity.y += (this.target.y - position.y) * spring.y;
-    this.velocity.z += (this.target.z - position.z) * spring.z;
+    const frames = Math.min(this.time.delta, 50) / (1000 / 60);
 
-    this.velocity.multiply(damping);
-    position.add(this.velocity);
+    this.velocity.x += (this.target.x - position.x) * spring.x * frames;
+    this.velocity.y += (this.target.y - position.y) * spring.y * frames;
+    this.velocity.z += (this.target.z - position.z) * spring.z * frames;
+
+    this.velocity.x *= Math.pow(damping.x, frames);
+    this.velocity.y *= Math.pow(damping.y, frames);
+    this.velocity.z *= Math.pow(damping.z, frames);
+
+    position.addScaledVector(this.velocity, frames);
   }
 
   // Drei's <Float>

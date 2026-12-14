@@ -43,7 +43,7 @@ export default class Renderer {
     this.instance.setPixelRatio(this.sizes.pixelRatio);
 
     this.setPostProcessing();
-    this.setDebug();
+    // this.setDebug();
   }
 
   setPostProcessing() {
