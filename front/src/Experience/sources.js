@@ -9,4 +9,34 @@ export default [
     type: "hdrTexture",
     path: "/textures/large_corridor_1k.hdr",
   },
+  {
+    name: "zoom",
+    type: "audio",
+    path: "/audio/sfx/zoom.mp3",
+  },
+  {
+    name: "looping",
+    type: "audio",
+    path: "/audio/sfx/looping.mp3",
+  },
+  {
+    name: "whoosh_00",
+    type: "audio",
+    path: "/audio/sfx/whoosh_00.mp3",
+  },
+  {
+    name: "whoosh_01",
+    type: "audio",
+    path: "/audio/sfx/whoosh_01.mp3",
+  },
+  {
+    name: "whoosh_02",
+    type: "audio",
+    path: "/audio/sfx/whoosh_02.mp3",
+  },
+  {
+    name: "whoosh_03",
+    type: "audio",
+    path: "/audio/sfx/whoosh_03.mp3",
+  },
 ];

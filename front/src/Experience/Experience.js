@@ -8,6 +8,7 @@ import Stats from "./Utils/Stats.js";
 
 import Camera from "./Camera.js";
 import Renderer from "./Renderer.js";
+import Sounds from "./Sounds.js";
 
 import World from "./World/World.js";
 
@@ -51,6 +52,7 @@ export default class Experience {
     this.scene = new THREE.Scene();
     this.resources = new Resources(sources);
     this.camera = new Camera();
+    this.sounds = new Sounds();
     this.renderer = new Renderer();
 
     await this.renderer.setInstance();

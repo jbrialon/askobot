@@ -34,6 +34,8 @@ export default class Resources extends EventEmitter {
     this.loaders.cubeTextureLoader = new THREE.CubeTextureLoader();
 
     this.loaders.hdrLoader = new HDRLoader();
+
+    this.loaders.audioLoader = new THREE.AudioLoader();
   }
 
   startLoading() {
@@ -67,6 +69,15 @@ export default class Resources extends EventEmitter {
         );
       } else if (source.type === "hdrTexture") {
         this.loaders.hdrLoader.load(
+          source.path,
+          (file) => {
+            this.sourceLoaded(source, file);
+          },
+          (progress) => this.onProgress(progress),
+          (error) => this.onError(error, source),
+        );
+      } else if (source.type === "audio") {
+        this.loaders.audioLoader.load(
           source.path,
           (file) => {
             this.sourceLoaded(source, file);

@@ -10,6 +10,7 @@ export default class Askobot {
     this.time = this.experience.time;
     this.resources = this.experience.resources;
     this.camera = this.experience.camera;
+    this.sounds = this.experience.sounds;
 
     // Options
     this.options = {
@@ -23,6 +24,12 @@ export default class Askobot {
       //  more momentum on Y axis
       spring: new THREE.Vector3(0.01, 0.02, 0.01),
       damping: new THREE.Vector3(0.9, 0.92, 0.9),
+      spin: {
+        wingRaiseDegrees: 55,
+      },
+      leds: {
+        intensity: 0.88,
+      },
     };
 
     // Setup
@@ -31,6 +38,8 @@ export default class Askobot {
     this.setMaterials();
     this.setModel();
     this.setMovement();
+    this.setZoom();
+    this.setSpin();
 
     // Debug
     this.setDebug();
@@ -56,6 +65,9 @@ export default class Askobot {
     this.model = this.resource.scene;
     this.leds = [];
     this.batteries = [];
+    this.lens = {};
+    this.antennas = [];
+    this.wings = [];
 
     this.model.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -66,9 +78,23 @@ export default class Askobot {
         } else if (child.name.includes("Battery")) {
           this.batteries.push(child);
         }
+      } else if (child instanceof THREE.Bone) {
+        if (child.name === "Bone009") {
+          this.lens.body = child;
+        } else if (child.name === "Bone010") {
+          this.lens.glass = child;
+        } else if (child.name === "Bone005" || child.name === "Bone006") {
+          this.antennas.push(child);
+        } else if (child.name === "Bone011" || child.name === "Bone012") {
+          this.wings.push(child);
+        }
       }
     });
     this.leds.sort((first, second) => first.name.localeCompare(second.name));
+    this.leds.forEach((led) => {
+      led.material.emissiveIntensity = this.options.leds.intensity;
+    });
+    this.options.leds.color = `#${this.leds[0].material.emissive.getHexString()}`;
 
     this.group = new THREE.Group();
     this.group.rotation.copy(this.options.defaultRotation);
@@ -89,11 +115,101 @@ export default class Askobot {
 
   blinkLed(ledIndex) {
     const led = this.leds[ledIndex];
-    gsap.to(led.material, {
-      emissiveIntensity: 7,
-      repeat: 2,
-      yoyo: true,
-      duration: 0.3,
+    const restIntensity = this.options.leds.intensity;
+    const peakIntensity = 7;
+
+    gsap.killTweensOf(led.material);
+    led.material.emissiveIntensity = restIntensity;
+
+    // Two quick flashes: snap on, fade off
+    gsap
+      .timeline({ repeat: 1, repeatDelay: 0.08 })
+      .to(led.material, { emissiveIntensity: peakIntensity, duration: 0.05, ease: "none" })
+      .to(led.material, { emissiveIntensity: restIntensity, duration: 0.25, ease: "power2.out" });
+  }
+
+  setZoom() {
+    const { body, glass } = this.lens;
+    const ease = "power1.inOut";
+
+    this.zoomTimeline = gsap.timeline({
+      paused: true,
+      onStart: () => {
+        this.sounds.play("zoom", { volume: 0.3 });
+      },
+    });
+
+    this.zoomTimeline
+      .to(body.rotation, { y: body.rotation.y + Math.PI * 0.15, duration: 0.5, ease }, 0)
+      .to(glass.scale, { y: 1.55, duration: 0.5, ease }, 0)
+      .to(body.rotation, { y: body.rotation.y, duration: 0.4, ease })
+      .to(glass.scale, { y: 1, duration: 0.4, ease }, "<");
+
+    // Push the lens forward, then back
+    this.zoomTimeline
+      .to(body.position, { z: body.position.z + 0.02, duration: 0.4, ease }, 0)
+      .to(body.position, { z: body.position.z, duration: 0.4, ease }, 0.4);
+  }
+
+  zoom() {
+    this.zoomTimeline.restart();
+  }
+
+  setSpin() {
+    this.spinRest = {
+      positionY: this.model.position.y,
+      rotationY: this.model.rotation.y,
+      antennasZ: this.antennas.map((antenna) => antenna.rotation.z),
+      wingsZ: this.wings.map((wing) => wing.rotation.z),
+    };
+  }
+
+  spin() {
+    if (this.spinTimeline?.isActive()) return;
+
+    const { positionY, rotationY, antennasZ, wingsZ } = this.spinRest;
+    const direction = Math.random() < 0.5 ? -1 : 1;
+    const antennaTilt = Math.PI * -0.15 * direction;
+
+    this.spinTimeline = gsap.timeline({
+      onStart: () => {
+        this.sounds.play("whoosh", { volume: 0.5, rate: 1.3 });
+      },
+      // Back to the same angle without the extra full turn
+      onComplete: () => {
+        this.model.rotation.y = rotationY;
+      },
+    });
+
+    // Dip down, then bounce back up
+    this.spinTimeline
+      .fromTo(this.model.position, { y: positionY }, { y: positionY + 0.04, duration: 0.25, ease: "power1.out" }, 0)
+      .to(this.model.position, { y: positionY, duration: 0.6, ease: "bounce.out" });
+
+    // Full turn, starting just after the dip
+    this.spinTimeline.fromTo(
+      this.model.rotation,
+      { y: rotationY },
+      { y: rotationY + Math.PI * 2 * direction, duration: 0.75, ease: "power2.out" },
+      0.05,
+    );
+
+    // Antennas lean with the turn, then come back
+    this.antennas.forEach((antenna, antennaIndex) => {
+      const restZ = antennasZ[antennaIndex];
+      this.spinTimeline
+        .fromTo(antenna.rotation, { z: restZ }, { z: restZ + antennaTilt, duration: 0.25, ease: "power2.out" }, 0.05)
+        .to(antenna.rotation, { z: restZ, duration: 0.5, ease: "power2.out" }, 0.55);
+    });
+
+    // Wings rise during the turn, then fold back
+    const wingRaise = THREE.MathUtils.degToRad(this.options.spin.wingRaiseDegrees);
+    this.wings.forEach((wing, wingIndex) => {
+      const restZ = wingsZ[wingIndex];
+      const raisedZ = restZ - Math.sign(restZ) * wingRaise;
+      this.spinTimeline
+        .fromTo(wing.rotation, { z: restZ }, { z: raisedZ, duration: 0.3, ease: "power2.out" }, 0.05)
+        .to(wing.rotation, { z: restZ, duration: 0.5, ease: "power2.inOut" }, 0.6);
     });
   }
 
@@ -115,10 +231,28 @@ export default class Askobot {
         y: { min: -Math.PI, max: Math.PI, step: 0.01 },
         z: { min: -Math.PI, max: Math.PI, step: 0.01 },
       });
+      this.transformFolder.addButton({ title: "Zoom" }).on("click", () => {
+        this.zoom();
+      });
+      this.transformFolder.addButton({ title: "Spin" }).on("click", () => {
+        this.spin();
+      });
+      this.transformFolder.addBinding(this.options.spin, "wingRaiseDegrees", {
+        label: "Spin wings",
+        min: 0,
+        max: 120,
+        step: 1,
+      });
 
       this.debugFolder = this.debug.ui.addFolder({
         title: "LEDs",
         expanded: false,
+      });
+
+      this.debugFolder.addBinding(this.options.leds, "color", { label: "Color" }).on("change", (event) => {
+        this.leds.forEach((led) => {
+          led.material.emissive.set(event.value);
+        });
       });
 
       this.leds.forEach((led, ledIndex) => {
