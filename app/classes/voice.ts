@@ -2,7 +2,7 @@ import { Mistral } from "@mistralai/mistralai";
 import type { SpeechOutputFormat } from "@mistralai/mistralai/models/components";
 
 // Mistral speech model
-const MODEL = "voxtral-mini-tts-latest";
+const MODEL = "voxtral-mini-tts-2603";
 
 // mp3 is lighter than wav
 const FORMAT: SpeechOutputFormat = "mp3";
