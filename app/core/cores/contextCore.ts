@@ -236,7 +236,7 @@ export class ContextCore {
     const patchNotes = intent?.needsPatchNotes ? this.buildPatchNotes() : "";
 
     // Output Format - from ResponseCore
-    const outputFormat = responseCore.buildOutputFormat(maxChar);
+    const outputFormat = responseCore.buildOutputFormat(maxChar, params.withVoice);
 
     const contextType = this.buildContextType(params, intent);
 

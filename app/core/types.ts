@@ -20,6 +20,7 @@ export interface GenerateResponseParams {
   user: string;
   message: string;
   platform?: "twitch" | "discord";
+  withVoice?: boolean;
 }
 
 export interface reactToEventParams {
@@ -31,6 +32,7 @@ export interface reactToEventParams {
 
 export interface AskOSResponse {
   message: string;
+  spokenMessage?: string;
   emotion: string;
   animation: string;
 }
@@ -104,4 +106,6 @@ export interface BuildContextParams {
   eventData?: string;
   /** Platform (defaults to twitch if not specified) */
   platform?: "twitch" | "discord";
+  /** Ask for a spokenMessage in the output format */
+  withVoice?: boolean;
 }

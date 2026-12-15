@@ -1,5 +1,6 @@
 import { log } from "../../utils/log.js";
 import askobot from "../../services/askobot.ts";
+import { channelHasOBS } from "../../classes/socket.js";
 
 export async function handleChannelPointReward(event: {
   broadcaster_user_login: string;
@@ -40,7 +41,9 @@ export async function handleChannelPointReward(event: {
         channel: channel,
       });
 
-      const result = await askobot.generateResponse(channel, userName, userInput);
+      const result = await askobot.generateResponse(channel, userName, userInput, "twitch", {
+        withVoice: channelHasOBS(channel),
+      });
       // Emit the response for voice synthesis and frontend
       askobot.emit("response", {
         channel: channel,

@@ -52,7 +52,6 @@ class Voice {
     this.voiceId = process.env["MISTRAL_VOICE_ID"];
   }
 
-  // TODO: make AskOS returns "spokenMessage" instead
   // Twitch chat text read as is sounds odd, so handles, hashtags, emojis and line breaks are cleaned
   sanitizeText(text: string): string {
     return text

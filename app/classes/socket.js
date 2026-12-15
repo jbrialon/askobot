@@ -92,8 +92,9 @@ export default class Socket {
       // Generate voice if OBS is connected
       // trying to limit the number of requests to the Mistral TTS API
       if (this.channelHasOBS(channel)) {
+        // The fallback error reply has no spokenMessage
         const audioBuffer = await this.voice.speak({
-          text: response.message,
+          text: response.spokenMessage || response.message,
         });
 
         // we say it here so it's in sync with the audio generation
@@ -189,4 +190,8 @@ export default class Socket {
       history.splice(0, history.length - 10);
     }
   }
+}
+
+export function channelHasOBS(channel) {
+  return instance ? instance.channelHasOBS(channel) : false;
 }

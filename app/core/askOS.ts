@@ -56,14 +56,14 @@ class AskOS {
     }
 
     const contextVars = await contextCore.buildContextVars(
-      { type: "chat", user: params.user, message: params.message, platform },
+      { type: "chat", user: params.user, message: params.message, platform, withVoice: params.withVoice ?? false },
       channelConfig,
       channelData,
       intent,
     );
 
     const input = this.buildInputMessages(params, contextVars, history);
-    const outputSchema = responseCore.createOutputSchema();
+    const outputSchema = responseCore.createOutputSchema(params.withVoice);
     const response = await this.callMistral(input, outputSchema);
 
     // Store conversation in MemoryCore
