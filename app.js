@@ -7,7 +7,7 @@ import { fileURLToPath } from "url";
 
 // Classes
 import Socket from "./app/classes/socket.js";
-import voice from "./app/classes/voice.js";
+import voice from "./app/classes/voice.ts";
 
 // Database
 import { setupDatabase } from "./app/database/index.ts";
