@@ -15,6 +15,7 @@ export default class Sounds {
     this.voice = null;
 
     this.setUnlock();
+    this.setVoiceAnalyser();
 
     this.resources.on("ready", () => {
       this.setVariants();
@@ -40,11 +41,29 @@ export default class Sounds {
     }
   }
 
-  async playVoice(base64Audio, { volume = 1 } = {}) {
+  // Listens to the voice on its way to the speakers, to know how loud it is
+  setVoiceAnalyser() {
+    this.voiceAnalyser = this.context.createAnalyser();
+    this.voiceAnalyser.fftSize = 256;
+    this.voiceAnalyser.connect(this.listener.getInput());
+    this.voiceSamples = new Uint8Array(this.voiceAnalyser.fftSize);
+
+    // AudioAnalyser(sound, 32) for the equalizer
+    this.voiceFrequencyAnalyser = this.context.createAnalyser();
+    this.voiceFrequencyAnalyser.fftSize = 32;
+    this.voiceFrequencyAnalyser.connect(this.voiceAnalyser);
+    this.voiceFrequencies = new Uint8Array(this.voiceFrequencyAnalyser.frequencyBinCount);
+  }
+
+  async playVoice(base64Audio, options) {
+    const bytes = Uint8Array.from(atob(base64Audio), (character) => character.charCodeAt(0));
+    return this.playVoiceBytes(bytes.buffer, options);
+  }
+
+  async playVoiceBytes(audioBytes, { volume = 1 } = {}) {
     this.stopVoice();
 
-    const bytes = Uint8Array.from(atob(base64Audio), (character) => character.charCodeAt(0));
-    const buffer = await this.context.decodeAudioData(bytes.buffer);
+    const buffer = await this.context.decodeAudioData(audioBytes);
 
     const source = this.context.createBufferSource();
     source.buffer = buffer;
@@ -53,7 +72,7 @@ export default class Sounds {
     gain.gain.value = volume;
 
     source.connect(gain);
-    gain.connect(this.listener.getInput());
+    gain.connect(this.voiceFrequencyAnalyser);
     source.start();
     this.voice = source;
 
@@ -69,6 +88,30 @@ export default class Sounds {
     if (!this.voice) return;
     this.voice.stop();
     this.voice = null;
+  }
+
+  // One frequency band of the voice, from 0 to 1
+  getVoiceFrequency(bandIndex = 2) {
+    if (!this.voice) return 0;
+
+    this.voiceFrequencyAnalyser.getByteFrequencyData(this.voiceFrequencies);
+    return this.voiceFrequencies[bandIndex] / 255;
+  }
+
+  // 0 when silent, around 1 when shouting
+  getVoiceLevel() {
+    if (!this.voice) return 0;
+
+    this.voiceAnalyser.getByteTimeDomainData(this.voiceSamples);
+
+    let sum = 0;
+    for (const sample of this.voiceSamples) {
+      const centered = (sample - 128) / 128;
+      sum += centered * centered;
+    }
+    const rootMeanSquare = Math.sqrt(sum / this.voiceSamples.length);
+
+    return Math.min(rootMeanSquare * 3, 1);
   }
 
   play(name, { volume = 1, rate = 1, delay = 0 } = {}) {

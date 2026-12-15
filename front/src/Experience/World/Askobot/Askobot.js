@@ -1,9 +1,11 @@
 import * as THREE from "three/webgpu";
 import Experience from "../../Experience";
 import manager from "@/services/manager";
+import Equalizer from "./Equalizer";
 
 import Appear from "./animations/Appear";
 import Blink from "./animations/Blink";
+import Nod from "./animations/Nod";
 import Spin from "./animations/Spin";
 import Zoom from "./animations/Zoom";
 
@@ -82,6 +84,8 @@ export default class Askobot {
           this.leds.push(child);
         } else if (child.name.includes("Battery")) {
           this.batteries.push(child);
+        } else if (child.name.includes("Equilizer")) {
+          this.equalizerMesh = child;
         }
       } else if (child instanceof THREE.Bone) {
         if (child.name === "Bone009") {
@@ -114,6 +118,7 @@ export default class Askobot {
   setRest() {
     this.rest = {
       modelPositionY: this.model.position.y,
+      modelRotationX: this.model.rotation.x,
       modelRotationY: this.model.rotation.y,
       lensRotationY: this.lens.body.rotation.y,
       lensPositionZ: this.lens.body.position.z,
@@ -137,6 +142,9 @@ export default class Askobot {
       spin: new Spin(this),
       zoom: new Zoom(this),
     };
+
+    this.nod = new Nod(this);
+    this.equalizer = new Equalizer(this, this.equalizerMesh);
   }
 
   setVoice() {
@@ -161,61 +169,6 @@ export default class Askobot {
     }
 
     animation.play(options);
-  }
-
-  setDebug() {
-    if (this.debug.active) {
-      this.transformFolder = this.debug.ui.addFolder({
-        title: "Askobot",
-      });
-
-      this.transformFolder.addBinding(this, "target", {
-        label: "Position",
-        x: { min: -5, max: 5, step: 0.01 },
-        y: { min: -5, max: 6, step: 0.01 },
-        z: { min: -5, max: 5, step: 0.01 },
-      });
-      this.transformFolder.addBinding(this.group, "rotation", {
-        label: "Rotation",
-        x: { min: -Math.PI, max: Math.PI, step: 0.01 },
-        y: { min: -Math.PI, max: Math.PI, step: 0.01 },
-        z: { min: -Math.PI, max: Math.PI, step: 0.01 },
-      });
-
-      this.animationsFolder = this.debug.ui.addFolder({
-        title: "Animations",
-      });
-
-      for (const [name, animation] of Object.entries(this.animations)) {
-        this.animationsFolder.addButton({ title: name }).on("click", () => {
-          this.play(name);
-        });
-        animation.setDebug?.(this.animationsFolder);
-      }
-
-      this.ledsFolder = this.debug.ui.addFolder({
-        title: "LEDs",
-        expanded: false,
-      });
-
-      this.ledsFolder.addBinding(this.options.leds, "color", { label: "Color" }).on("change", (event) => {
-        this.leds.forEach((led) => {
-          led.material.emissive.set(event.value);
-        });
-      });
-
-      this.leds.forEach((led, ledIndex) => {
-        this.ledsFolder.addBinding(led.material, "emissiveIntensity", {
-          label: `LED ${ledIndex + 1}`,
-          min: 0,
-          max: 10,
-          step: 0.01,
-        });
-        this.ledsFolder.addButton({ title: `Blink LED ${ledIndex + 1}` }).on("click", () => {
-          this.play("blink", { ledIndex });
-        });
-      });
-    }
   }
 
   updateSpring() {
@@ -258,9 +211,70 @@ export default class Askobot {
     });
   }
 
+  setDebug() {
+    if (this.debug.active) {
+      this.transformFolder = this.debug.ui.addFolder({
+        title: "Askobot",
+        expanded: false,
+      });
+
+      this.transformFolder.addBinding(this, "target", {
+        label: "Position",
+        x: { min: -5, max: 5, step: 0.01 },
+        y: { min: -5, max: 6, step: 0.01 },
+        z: { min: -5, max: 5, step: 0.01 },
+      });
+      this.transformFolder.addBinding(this.group, "rotation", {
+        label: "Rotation",
+        x: { min: -Math.PI, max: Math.PI, step: 0.01 },
+        y: { min: -Math.PI, max: Math.PI, step: 0.01 },
+        z: { min: -Math.PI, max: Math.PI, step: 0.01 },
+      });
+
+      this.animationsFolder = this.debug.ui.addFolder({
+        title: "Animations",
+        expanded: false,
+      });
+
+      for (const [name, animation] of Object.entries(this.animations)) {
+        this.animationsFolder.addButton({ title: name }).on("click", () => {
+          this.play(name);
+        });
+        animation.setDebug?.(this.animationsFolder);
+      }
+      this.nod.setDebug(this.debug.ui);
+      this.equalizer.setDebug(this.debug.ui);
+
+      this.ledsFolder = this.debug.ui.addFolder({
+        title: "LEDs",
+        expanded: false,
+      });
+
+      this.ledsFolder.addBinding(this.options.leds, "color", { label: "Color" }).on("change", (event) => {
+        this.leds.forEach((led) => {
+          led.material.emissive.set(event.value);
+        });
+      });
+
+      this.leds.forEach((led, ledIndex) => {
+        this.ledsFolder.addBinding(led.material, "emissiveIntensity", {
+          label: `LED ${ledIndex + 1}`,
+          min: 0,
+          max: 10,
+          step: 0.01,
+        });
+        this.ledsFolder.addButton({ title: `Blink LED ${ledIndex + 1}` }).on("click", () => {
+          this.play("blink", { ledIndex });
+        });
+      });
+    }
+  }
+
   update() {
     this.updateSpring();
     this.updateFloat();
     this.updateBatteries();
+    this.nod.update();
+    this.equalizer.update();
   }
 }
