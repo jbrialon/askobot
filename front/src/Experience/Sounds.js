@@ -12,6 +12,7 @@ export default class Sounds {
     this.camera.instance.add(this.listener);
     this.context = this.listener.context;
     this.variants = {};
+    this.voice = null;
 
     this.setUnlock();
 
@@ -37,6 +38,37 @@ export default class Sounds {
       if (!this.variants[soundName]) this.variants[soundName] = [];
       this.variants[soundName].push(item);
     }
+  }
+
+  async playVoice(base64Audio, { volume = 1 } = {}) {
+    this.stopVoice();
+
+    const bytes = Uint8Array.from(atob(base64Audio), (character) => character.charCodeAt(0));
+    const buffer = await this.context.decodeAudioData(bytes.buffer);
+
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+
+    const gain = this.context.createGain();
+    gain.gain.value = volume;
+
+    source.connect(gain);
+    gain.connect(this.listener.getInput());
+    source.start();
+    this.voice = source;
+
+    return new Promise((resolve) => {
+      source.addEventListener("ended", () => {
+        if (this.voice === source) this.voice = null;
+        resolve();
+      });
+    });
+  }
+
+  stopVoice() {
+    if (!this.voice) return;
+    this.voice.stop();
+    this.voice = null;
   }
 
   play(name, { volume = 1, rate = 1, delay = 0 } = {}) {

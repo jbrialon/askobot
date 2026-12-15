@@ -39,4 +39,9 @@ export default [
     type: "audio",
     path: "/audio/sfx/whoosh_03.mp3",
   },
+  {
+    name: "error",
+    type: "audio",
+    path: "/audio/error.mp3",
+  },
 ];

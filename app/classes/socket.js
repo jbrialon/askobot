@@ -90,11 +90,10 @@ export default class Socket {
       const { channel, response } = data;
 
       // Generate voice if OBS is connected
-      // trying to limit the number of requests to the ElevenLabs API
+      // trying to limit the number of requests to the Mistral TTS API
       if (this.channelHasOBS(channel)) {
-        const audioBuffer = await this.voice.convertAsStream({
+        const audioBuffer = await this.voice.speak({
           text: response.message,
-          emotion: response.emotion,
         });
 
         // we say it here so it's in sync with the audio generation

@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import Experience from "../../Experience";
+import manager from "@/services/manager";
 
 import Appear from "./animations/Appear";
 import Blink from "./animations/Blink";
@@ -41,6 +42,7 @@ export default class Askobot {
     this.setRest();
     this.setMovement();
     this.setAnimations();
+    this.setVoice();
 
     // Debug
     this.setDebug();
@@ -135,6 +137,20 @@ export default class Askobot {
       spin: new Spin(this),
       zoom: new Zoom(this),
     };
+  }
+
+  setVoice() {
+    manager.on("audio-voice", (voice) => {
+      // No audio when the voice generation failed on the server
+      if (!voice.audioBuffer) {
+        this.sounds.play("error");
+        return;
+      }
+
+      this.sounds.playVoice(voice.audioBuffer).catch((error) => {
+        console.error("Voice playback failed", error);
+      });
+    });
   }
 
   play(name, options) {

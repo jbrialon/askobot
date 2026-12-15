@@ -15,7 +15,6 @@
   "author": "jbrialon",
   "license": "ISC",
   "dependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.12.2",
     "@mistralai/mistralai": "^2.2.6",
     "@twurple/api": "^7.3.0",
     "@twurple/auth": "^7.3.0",
@@ -32,7 +31,6 @@
     "pg": "^8.16.0",
     "prettier": "^3.4.2",
     "socket.io": "^4.8.1",
-    "to-words": "^4.7.0",
     "zod": "^3.24.3"
   },
   "devDependencies": {

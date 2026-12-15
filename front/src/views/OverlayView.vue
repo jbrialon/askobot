@@ -5,11 +5,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, markRaw } from "vue";
-import type { Socket } from "socket.io-client";
+import { defineComponent } from "vue";
 import OverlayChat from "@/components/ui/OverlayChat.vue";
 import type { ChatEntry } from "@/types/chat";
-import { connectToChannel } from "@/utils/socket";
+import manager from "@/services/manager";
 
 const VISIBLE_MESSAGES = 3;
 
@@ -18,41 +17,29 @@ export default defineComponent({
   components: { OverlayChat },
   data() {
     return {
-      channel: "",
       messages: [] as ChatEntry[],
-      socket: null as Socket | null,
     };
   },
   watch: {
-    "$route.params.channel": {
-      handler(newChannel: string | string[] | undefined) {
-        this.channel = typeof newChannel === "string" ? newChannel : "";
-        this.connect();
-      },
-      immediate: true,
+    "$route.params.channel"(newChannel: string | string[] | undefined) {
+      this.connect(newChannel);
     },
+  },
+  created() {
+    manager.on("chat-history", this.onChatHistory);
+    this.connect(this.$route.params["channel"]);
   },
   beforeUnmount() {
-    this.disconnect();
+    manager.off("chat-history", this.onChatHistory);
+    manager.disconnect();
   },
   methods: {
-    connect(): void {
-      this.disconnect();
-      if (!this.channel) {
-        return;
-      }
-
-      // markRaw so socket is not reactive
-      const socket = markRaw(connectToChannel(this.channel));
-      socket.on("chat-history", (history: ChatEntry[]) => {
-        this.messages = history.slice(-VISIBLE_MESSAGES);
-      });
-      this.socket = socket;
-    },
-    disconnect(): void {
-      this.socket?.disconnect();
-      this.socket = null;
+    connect(channel: string | string[] | undefined): void {
       this.messages = [];
+      manager.connect(typeof channel === "string" ? channel : "");
+    },
+    onChatHistory(history: ChatEntry[]): void {
+      this.messages = history.slice(-VISIBLE_MESSAGES);
     },
   },
 });
