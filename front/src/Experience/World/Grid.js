@@ -18,6 +18,7 @@ import {
   modelWorldMatrixInverse,
 } from "three/tsl";
 import Experience from "../Experience";
+import manager from "@/services/manager";
 
 export default class Grid {
   constructor() {
@@ -143,7 +144,12 @@ export default class Grid {
     this.mesh.frustumCulled = false;
     this.mesh.position.y = this.options.positionY;
     this.mesh.rotation.copy(this.options.rotation);
+    this.mesh.visible = manager.gridVisible;
     this.scene.add(this.mesh);
+
+    manager.on("grid-visible", (visible) => {
+      this.mesh.visible = visible;
+    });
   }
 
   update() {

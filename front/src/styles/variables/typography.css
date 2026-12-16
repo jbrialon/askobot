@@ -1,4 +1,6 @@
 :root {
   --font-display: "Pixelify Sans", sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --font-code: "JetBrains Mono", var(--font-mono);
+  --font-tag: "Chakra Petch", sans-serif;
 }

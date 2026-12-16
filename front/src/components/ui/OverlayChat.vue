@@ -2,23 +2,13 @@
   <div class="chat">
     <TransitionGroup name="chat" tag="ul" class="chat__list">
       <li v-for="entry in messages" :key="`${entry.timestamp}-${entry.user.username}`" class="chat__item">
-        <div class="chat__user">
-          <img
-            v-if="entry.user['display-name'] === 'Askowbot'"
-            class="chat__avatar"
-            src="@/assets/askobot/askobot28.png"
-            srcset="@/assets/askobot/askobot56.png 2x, @/assets/askobot/askobot112.png 4x"
-            alt=""
-          />
-          <div class="chat__name" :style="{ color: entry.user.color }">{{ entry.user["display-name"] }}</div>
-        </div>
-        <div class="chat__message">
+        <ChatBubble :name="entry.user['display-name']" :bot="isBot(entry)">
           <template v-for="(part, partIndex) in entry.message" :key="partIndex">
             <template v-if="part.type === 'text'">{{ part.text }}</template>
             <img v-else-if="part.type === 'emote'" class="chat__emote" :src="emoteUrl(part.id)" :alt="part.name" />
             <strong v-else-if="part.type === 'cheer'">{{ part.name }}{{ part.amount }}</strong>
           </template>
-        </div>
+        </ChatBubble>
       </li>
     </TransitionGroup>
   </div>
@@ -26,10 +16,12 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
+import ChatBubble from "@/components/ui/ChatBubble.vue";
 import type { ChatEntry } from "@/types/chat";
 
 export default defineComponent({
   name: "OverlayChat",
+  components: { ChatBubble },
   props: {
     messages: {
       type: Array as PropType<ChatEntry[]>,
@@ -37,6 +29,9 @@ export default defineComponent({
     },
   },
   methods: {
+    isBot(entry: ChatEntry): boolean {
+      return entry.user["display-name"] === "Askowbot";
+    },
     emoteUrl(emoteId: string): string {
       return `https://static-cdn.jtvnw.net/emoticons/v2/${emoteId}/default/light/3.0`;
     },
@@ -47,51 +42,22 @@ export default defineComponent({
 <style scoped>
 .chat {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  padding: 25px;
+  top: 50px;
+  right: 40px;
   z-index: var(--z-ui);
+  width: 360px;
 }
 
 .chat__list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 18px;
   list-style: none;
 }
 
 .chat__item {
-  position: relative;
-  margin-top: 35px;
-}
-
-.chat__user {
-  position: absolute;
-  top: -15px;
-  left: 0;
-  display: flex;
-  padding: 2px 15px 2px 2px;
-  border-radius: 20px;
-  background: white;
-  font-weight: bold;
-}
-
-.chat__name {
-  margin-left: 14px;
-  line-height: 34px;
-}
-
-.chat__avatar {
-  width: 32px;
-  height: 32px;
-  border: 2px solid lightgray;
-  border-radius: 50%;
-  background-color: lightgray;
-}
-
-.chat__message {
-  width: 320px;
-  padding: 30px 12px 13px 20px;
-  border-radius: 10px 20px 20px 20px;
-  background: #efefef;
-  color: black;
+  width: 80%;
 }
 
 .chat__emote {
@@ -103,14 +69,17 @@ export default defineComponent({
 }
 
 .chat-move,
-.chat-enter-active,
 .chat-leave-active {
   transition: all 0.5s ease;
 }
 
+.chat-enter-active {
+  transition: all 0.45s ease-out;
+}
+
 .chat-enter-from {
   opacity: 0;
-  transform: translateX(30px);
+  transform: translateY(10px);
 }
 
 .chat-leave-to {

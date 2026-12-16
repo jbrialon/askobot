@@ -18,7 +18,6 @@ export default class Askobot {
     this.resources = this.experience.resources;
     this.camera = this.experience.camera;
     this.sounds = this.experience.sounds;
-    this.sizes = this.experience.sizes;
 
     // Options
     this.options = {
@@ -133,7 +132,7 @@ export default class Askobot {
     this.target = this.getDefaultPosition();
     this.group.position.copy(this.target);
 
-    this.sizes.on("mobilechange", () => {
+    manager.on("mobile-change", () => {
       this.target.copy(this.getDefaultPosition());
     });
     this.velocity = new THREE.Vector3();
@@ -142,7 +141,7 @@ export default class Askobot {
   }
 
   getDefaultPosition() {
-    const position = this.sizes.isMobile ? this.options.mobilePosition : this.options.defaultPosition;
+    const position = manager.isMobile ? this.options.mobilePosition : this.options.defaultPosition;
     return position.clone();
   }
 

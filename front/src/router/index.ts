@@ -28,6 +28,7 @@ const router = createRouter({
       path: "/:channel",
       name: "overlay",
       component: () => import("@/views/OverlayView.vue"),
+      meta: { hideGrid: true },
     },
     {
       path: "/:pathMatch(.*)*",

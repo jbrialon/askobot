@@ -19,7 +19,12 @@ export interface ManagerEvents {
   "chat-history": [history: ChatEntry[]];
   "audio-voice": [voice: AudioVoice];
   "example-voice": [audioUrl: string | null]; // null to stop talking
+  "grid-visible": [visible: boolean];
+  "mobile-change": [isMobile: boolean];
 }
+
+// Same breakpoint as the CSS
+const mobileQuery = window.matchMedia("(max-width: 767px)");
 
 type ManagerEventName = keyof ManagerEvents;
 type Listener<EventName extends ManagerEventName> = (...eventData: ManagerEvents[EventName]) => void;
@@ -27,6 +32,21 @@ type Listener<EventName extends ManagerEventName> = (...eventData: ManagerEvents
 class Manager extends EventEmitter {
   channel = "";
   socket: Socket | null = null;
+  gridVisible = true;
+  isMobile = mobileQuery.matches;
+
+  constructor() {
+    super();
+    mobileQuery.addEventListener("change", (event) => {
+      this.isMobile = event.matches;
+      this.trigger("mobile-change", event.matches);
+    });
+  }
+
+  setGridVisible(visible: boolean): void {
+    this.gridVisible = visible;
+    this.trigger("grid-visible", visible);
+  }
 
   connect(channel: string): void {
     if (channel === this.channel) return;

@@ -96,7 +96,6 @@ import HomeChatInput from "@/components/home/HomeChatInput.vue";
 import { chatExamples, commandExamples, commandGroups, type ChatExample, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
 import manager from "@/services/manager";
-import Experience from "@/Experience/Experience";
 
 type Status = "loading" | "ready" | "error";
 
@@ -137,7 +136,7 @@ export default defineComponent({
       manager.trigger("example-voice", null);
 
       // No bubbles on mobile, so the voice starts right away
-      if (new Experience().sizes?.isMobile) {
+      if (manager.isMobile) {
         this.speakSelectedExample();
       }
     },
@@ -180,24 +179,20 @@ export default defineComponent({
 });
 </script>
 
-<style>
-@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap");
-</style>
-
 <style scoped>
 .home {
-  --home-ink: #1d1d1f;
+  --home-ink: var(--ink-color);
   --home-muted: #737377;
   --home-muted-dark: #5c5c60;
-  --home-accent: #e8643c;
+  --home-accent: var(--orange-color);
   --home-label: #0a78a6;
   --home-selected: rgb(232 100 60 / 0.12);
   --home-hover: rgb(232 100 60 / 0.07);
   --home-divider: rgb(0 0 0 / 0.07);
-  --home-font-tag: "Chakra Petch", sans-serif;
+  --home-font-tag: var(--font-tag);
 
   color: var(--home-ink);
-  font-family: "JetBrains Mono", var(--font-mono);
+  font-family: var(--font-code);
   font-size: 13px;
 }
 
