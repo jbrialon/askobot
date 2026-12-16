@@ -1,6 +1,7 @@
 import Experience from "../Experience";
 import Environment from "./Environment";
 import Askobot from "./Askobot/Askobot";
+import Grid from "./Grid";
 
 export default class World {
   constructor() {
@@ -12,10 +13,12 @@ export default class World {
       // Setup
       this.askobot = new Askobot();
       this.environment = new Environment();
+      this.grid = new Grid();
     });
   }
 
   update() {
     if (this.askobot) this.askobot.update();
+    if (this.grid) this.grid.update();
   }
 }

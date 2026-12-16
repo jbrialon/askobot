@@ -1,5 +1,5 @@
 <template>
-  <main class="page page--centered circuit-background">
+  <main class="page page--centered grey-background">
     <div class="panel">
       <h3>Askobot</h3>
 
