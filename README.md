@@ -8,9 +8,11 @@
 askobot/
 ├── app.js                # Express server and Socket.IO setup
 ├── config.js             # Bot configuration (channels, personality, community)
-├── front/                # Frontend React app with Three.js visualization
-│   ├── src/app.jsx       # Main App component
-│   └── ...
+├── front/                # Vue 3 + Three.js frontend
+│   ├── src/
+│   │   ├── Experience/     # Three.js scene (robot, camera, renderer, sounds)
+│   │   ├── views/          # Home, Dashboard, Overlay, OAuth pages
+│   │   └── ...
 ├── app/
 │   ├── classes/          # Core services (Socket, Voice, MemoryCache)
 │   ├── core/             # AskOS - Modular AI brain system
@@ -26,7 +28,6 @@ askobot/
 │   ├── discord/          # Discord webhook notifications
 │   ├── utils/            # Helper utilities (battleground data, fuzzy matching)
 │   └── tests/            # Test suites
-├── cron/                 # Scheduled tasks (card data updates)
 ├── .env                  # API keys and secrets
 └── package.json          # Scripts and dependencies
 ```
@@ -76,7 +77,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 ---
 
-## 🔧 Usage
+## Usage
 
 ### 1. Start the backend (chatbot + server)
 
@@ -86,15 +87,24 @@ npm run dev
 
 This launches the Express server, connects the Twitch bot and sets up Socket.IO.
 
-### 2. Start the front-end (React app)
+### 2. Start the front-end (Vue app)
 
 In a second terminal:
 
 ```bash
 cd front
-npm install
-npm run dev     # For development (Vite)
+npm run dev
 ```
+
+Vite proxies `/api` and `/socket.io` to the backend, so both run like in production.
+
+| Route        | Page                              |
+| ------------ | --------------------------------- |
+| `/`          | Commands homepage                 |
+| `/dashboard` | Dashboard                         |
+| `/:channel`  | Robot overlay for a channel (OBS) |
+
+Add `#debug` to the URL to open the Tweakpane debug panel and performance stats.
 
 To build for production:
 
@@ -103,12 +113,6 @@ npm run build
 ```
 
 The built front-end will be served statically by the backend.
-
----
-
-## Development Tips
-
-- Use the **Leva UI panel** to fake OBS scenes setup.
 
 ---
 
