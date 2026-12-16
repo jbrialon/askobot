@@ -3,6 +3,8 @@ import { EmbedBuilder } from "discord.js";
 
 import discordBot from "../discord/discord-bot.ts";
 import { importCards, CARDS_FILE } from "./card-import.ts";
+import { crawlAndSummarize, findPatchNotesUrls } from "./patch-crawler.ts";
+import { getPatchData, setPatch } from "./patch-store.ts";
 
 const IMPORT_HOUR = 4;
 const ONE_DAY = 24 * 60 * 60 * 1000;
@@ -20,12 +22,60 @@ const readCurrentPatch = (): string | null => {
   }
 };
 
+const PATCH_SUMMARY_LABELS = {
+  "up-to-date": "Already up to date",
+  updated: "Updated from the Blizzard patch notes",
+  "not-published": "Blizzard notes not found yet, retrying every night (or use /setpatch)",
+  failed: "Failed, retrying every night (or use /setpatch)",
+  "no-version": "No patch version from hsbg.cards",
+};
+
+type PatchSummaryStatus = keyof typeof PATCH_SUMMARY_LABELS;
+
+/**
+ * Refreshes the AI patch summary (db/patch.json) when hsbg.cards announces a version it wasn't made for
+ * @description The version is only saved once the summary worked, so a failure is retried the next night
+ */
+const updatePatchSummary = async (version: string | undefined): Promise<PatchSummaryStatus> => {
+  if (!version) return "no-version";
+  if (getPatchData()?.version === version) return "up-to-date";
+
+  try {
+    const urls = await findPatchNotesUrls(version);
+    if (!urls) {
+      console.log(`[CardScheduler] Blizzard patch notes for ${version} not found yet`);
+      return "not-published";
+    }
+
+    const content = await crawlAndSummarize(urls.urlFr, urls.urlEn);
+    setPatch(urls.urlFr, urls.urlEn, version, content);
+    console.log(`[CardScheduler] Patch summary updated for ${version} (${urls.urlFr})`);
+    return "updated";
+  } catch (error) {
+    console.error(`[CardScheduler] Patch summary failed for ${version}:`, error);
+    return "failed";
+  }
+};
+
 const runImport = async (attempt = 1) => {
   const previousPatch = readCurrentPatch();
 
   try {
     const result = await importCards();
     console.log(`[CardScheduler] ${result.cardCount} cards imported (patch ${result.patchDisplay})`);
+
+    const summaryStatus = await updatePatchSummary(result.latestPatch?.version);
+
+    // The summary caught up on a later night (Blizzard published after the cards changed)
+    if (result.patchDisplay === previousPatch && summaryStatus === "updated") {
+      const embed = new EmbedBuilder()
+        .setTitle(`AI patch summary updated for ${result.latestPatch?.version}`)
+        .setDescription(getPatchData()?.urlFr ?? "")
+        .setColor(0x57f287)
+        .setTimestamp();
+
+      await discordBot.log(embed);
+    }
 
     // Only bother Discord when there is something new
     if (result.patchDisplay !== previousPatch) {
@@ -43,6 +93,7 @@ const runImport = async (attempt = 1) => {
       if (frenchLink) {
         embed.setURL(frenchLink.url).addFields({ name: "Patch notes", value: frenchLink.url, inline: false });
       }
+      embed.addFields({ name: "AI patch summary", value: PATCH_SUMMARY_LABELS[summaryStatus], inline: false });
 
       await discordBot.log(embed);
     }

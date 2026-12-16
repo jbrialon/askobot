@@ -59,3 +59,43 @@ export async function crawlAndSummarize(urlFr: string, urlEn: string): Promise<s
 
   return content;
 }
+
+const BLIZZARD_SITE = "https://hearthstone.blizzard.com";
+
+interface BlogArticle {
+  id: number;
+  title: string;
+  slug: string;
+}
+
+async function fetchArticleList(locale: string): Promise<BlogArticle[]> {
+  const response = await fetch(`${BLIZZARD_SITE}/${locale}/api/blog/articleList/?page=1&pageSize=20`);
+  if (!response.ok) throw new Error(`Blizzard article list answered ${response.status} for ${locale}`);
+  return (await response.json()) as BlogArticle[];
+}
+
+/**
+ * Finds the official French and English patch notes URLs for a version (e.g. "37.2.2")
+ * @description
+ * - Looks for an English article titled with the version and "Patch Notes", like "37.2.2 Patch Notes"
+ * - The article id is the same in every language, so it also gives the French article
+ * - Returns null when Blizzard hasn't published the notes yet
+ */
+export async function findPatchNotesUrls(version: string): Promise<{ urlFr: string; urlEn: string } | null> {
+  const [englishArticles, frenchArticles] = await Promise.all([fetchArticleList("en-us"), fetchArticleList("fr-fr")]);
+
+  // The version must stand alone, so "37.2" doesn't match "37.2.2 Patch Notes"
+  const escapedVersion = version.replace(/\./g, "\\.");
+  const versionPattern = new RegExp(`(^|[^\\d.])${escapedVersion}([^\\d.]|$)`);
+
+  const englishArticle = englishArticles.find((article) => versionPattern.test(article.title) && /patch notes/i.test(article.title));
+  if (!englishArticle) return null;
+
+  const frenchArticle = frenchArticles.find((article) => article.id === englishArticle.id);
+  if (!frenchArticle) return null;
+
+  return {
+    urlFr: `${BLIZZARD_SITE}/fr-fr/news/${frenchArticle.id}/${frenchArticle.slug}`,
+    urlEn: `${BLIZZARD_SITE}/en-us/news/${englishArticle.id}/${englishArticle.slug}`,
+  };
+}

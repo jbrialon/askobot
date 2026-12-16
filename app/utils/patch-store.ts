@@ -6,6 +6,7 @@ const PATCH_FILE = join(process.cwd(), "db/patch.json");
 export interface PatchData {
   urlFr: string;
   urlEn: string;
+  version?: string | undefined; // Patch the summary was made for, undefined when set by hand with /setpatch
   content?: string | undefined;
   updatedAt: string;
 }
@@ -31,21 +32,28 @@ export function getPatchData(): PatchData | null {
   return load();
 }
 
-export function setPatchUrls(urlFr: string, urlEn: string): PatchData {
-  const existing = load();
-  const data: PatchData = { urlFr, urlEn, content: existing?.content, updatedAt: new Date().toISOString() };
+function save(data: PatchData): PatchData {
   writeFileSync(PATCH_FILE, JSON.stringify(data, null, 2), "utf-8");
   cached = data;
   return data;
 }
 
+export function setPatchUrls(urlFr: string, urlEn: string): PatchData {
+  const existing = load();
+  return save({ urlFr, urlEn, version: undefined, content: existing?.content, updatedAt: new Date().toISOString() });
+}
+
 export function setPatchContent(content: string): PatchData {
   const existing = load();
   if (!existing) throw new Error("No patch URL set. Use setPatchUrls() first.");
-  const data: PatchData = { ...existing, content, updatedAt: new Date().toISOString() };
-  writeFileSync(PATCH_FILE, JSON.stringify(data, null, 2), "utf-8");
-  cached = data;
-  return data;
+  return save({ urlFr: existing.urlFr, urlEn: existing.urlEn, version: existing.version, content, updatedAt: new Date().toISOString() });
+}
+
+/**
+ * Saves a full patch summary at once, so the version is only stored when the content is ready
+ */
+export function setPatch(urlFr: string, urlEn: string, version: string, content: string): PatchData {
+  return save({ urlFr, urlEn, version, content, updatedAt: new Date().toISOString() });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
