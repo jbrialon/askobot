@@ -58,7 +58,7 @@ export const intentFields: IntentField[] = [
     name: "gameTribe",
     type: "string",
     description:
-      "the minion tribe/type extracted from the message. Must be one of these exact values: NONE, UNDEAD, QUILBOAR, BEAST, ELEMENTAL, MECH, PIRATE, MURLOC, DEMON, DRAGON, ALL, NAGA. NONE = neutral/tribeless minion, ALL = amalgam (counts as every tribe). If multiple tribes are mentioned, comma-separate them (e.g. 'NAGA,DRAGON'). Match common synonyms and slang: 'ud'/'mort-vivant' → UNDEAD, 'huran' → QUILBOAR, 'bête' → BEAST, 'élémentaire' → ELEMENTAL, 'méca' → MECH, 'démon' → DEMON, 'neutre' → NONE, 'amalgame'/'tout type' → ALL. Empty string if no tribe mentioned",
+      "the minion tribe/type extracted from the message. Must be one of these exact values: NONE, UNDEAD, QUILBOAR, BEAST, ELEMENTAL, MECH, PIRATE, MURLOC, DEMON, DRAGON, ALL, NAGA, ABERRATION. NONE = neutral/tribeless minion, ALL = amalgam (counts as every tribe). If multiple tribes are mentioned, comma-separate them (e.g. 'NAGA,DRAGON'). Match common synonyms and slang: 'ud'/'mort-vivant' → UNDEAD, 'huran' → QUILBOAR, 'bête' → BEAST, 'élémentaire' → ELEMENTAL, 'méca' → MECH, 'démon' → DEMON, 'neutre' → NONE, 'amalgame'/'tout type' → ALL. Empty string if no tribe mentioned",
     defaultValue: "",
   },
   {

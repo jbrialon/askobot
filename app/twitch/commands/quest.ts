@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const questCommand: CommandHandler = {
   name: "quest",
@@ -24,7 +25,7 @@ export const questCommand: CommandHandler = {
       }
 
       return {
-        message: `${questData.name.fr}: ${questData.text}`,
+        message: `${questData.name.fr}: ${cleanText(questData.text)}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

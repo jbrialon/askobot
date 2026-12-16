@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const trinketCommand: CommandHandler = {
   name: "trinket",
@@ -24,7 +25,7 @@ export const trinketCommand: CommandHandler = {
       }
 
       return {
-        message: `${trinketData.name.fr}: ${trinketData.text}`,
+        message: `${trinketData.name.fr}: ${cleanText(trinketData.text)}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

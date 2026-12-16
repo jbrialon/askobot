@@ -2,7 +2,8 @@ import knowledgeCore from "./knowledgeCore.ts";
 import personalityCore from "./personalityCore.ts";
 import responseCore from "./responseCore.ts";
 import { genericContext } from "../tapes/contextTape.ts";
-import { searchCards, searchCardsByTribe, MINION_TYPES } from "../../utils/battleground.js";
+import { searchCards, searchCardsByTribe, getCompanion, getHeroPower } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 import { getPatchContent } from "../../utils/patch-store.ts";
 
 import type { ChannelData } from "../../twitch/channel-data.ts";
@@ -101,55 +102,39 @@ export class ContextCore {
    * Builds all context variables by collecting data from various cores
    * and generating context-specific information
    */
-  private tribeNames: Record<number, string> = Object.fromEntries(
-    Object.entries(MINION_TYPES as Record<string, number>).map(([key, val]) => [
-      val,
-      key === "NONE" ? "Neutral" : key === "ALL" ? "All" : key.charAt(0) + key.slice(1).toLowerCase(),
-    ]),
-  );
-
-  private formatTribe(card: any): string {
-    const tribes: string[] = [];
-    const typeId = card.minion?.typeId;
-    const multiTypeIds = card.minion?.multiTypeIds;
-
-    if (typeId && this.tribeNames[typeId]) {
-      tribes.push(this.tribeNames[typeId]);
-    }
-    if (multiTypeIds?.length) {
-      for (const id of multiTypeIds) {
-        if (this.tribeNames[id] && !tribes.includes(this.tribeNames[id])) {
-          tribes.push(this.tribeNames[id]);
-        }
-      }
-    }
-
-    return tribes.length > 0 ? ` (${tribes.join("/")})` : "";
-  }
-
   private formatCardType(card: any): string {
-    const bg = card.battlegrounds;
-    if (bg?.hero) return "Hero";
-    if (bg?.spell) return "Spell";
-    if (bg?.anomaly) return "Anomaly";
-    if (bg?.trinket) return "Trinket";
-    if (bg?.quest) return "Quest";
-    if (bg?.reward) return "Reward";
-    if (bg?.timewarp) return "Timewarp";
-    if (bg?.tavernTier) return `Minion — Tier ${bg.tavernTier}${this.formatTribe(card)}`;
-    return "Unknown";
+    const tierInfo = card.tier ? ` — Tier ${card.tier}` : "";
+    const tribeInfo = card.minionTypes?.length ? ` (${card.minionTypes.join("/")})` : "";
+    const timewarpInfo = card.isTimewarped ? "Timewarp " : "";
+
+    if (card.cardType === "minion") return `${timewarpInfo}Minion${tierInfo}${tribeInfo}`;
+    if (card.cardType === "spell") return `${timewarpInfo}Spell${tierInfo}`;
+    if (card.cardType === "trinket") return `Trinket (${card.trinketTier})`;
+    if (card.cardType === "hero_power") return "Hero Power";
+
+    return card.cardType.charAt(0).toUpperCase() + card.cardType.slice(1);
   }
 
   private formatCard(card: any, score: number): string {
-    const isHero = card.battlegrounds?.hero;
-    const effectLabel = isHero ? "Hero Power (hp/pouvoir)" : "Effect";
-    let info = `### ${card.name.fr} (${card.name.en}) — match: ${Math.round((1 - score) * 100)}%\n- Type: ${this.formatCardType(card)}\n- ${effectLabel}: ${card.text}`;
-    if (card.minion) info += `\n- Stats: ${card.minion.attack}/${card.minion.health} (attack/health)`;
-    if (card.upgradeText) info += `\n- Golden: ${card.upgradeText}`;
-    if (card.companion) {
-      info += `\n- Companion: ${card.companion.name} — ${card.companion.text}`;
-      if (card.companion.attack != null) info += `\n- Companion Stats: ${card.companion.attack}/${card.companion.health} (attack/health)`;
+    let info = `### ${card.name.fr} (${card.name.en}) — match: ${Math.round((1 - score) * 100)}%\n- Type: ${this.formatCardType(card)}`;
+
+    if (card.cardType === "hero") {
+      const heroPower = getHeroPower(card);
+      if (heroPower) info += `\n- Hero Power (hp/pouvoir): ${heroPower.name.fr} — ${cleanText(heroPower.text)}`;
+      if (card.armor) info += `\n- Armor: ${card.armor}`;
+    } else {
+      info += `\n- Effect: ${cleanText(card.text)}`;
     }
+
+    if (card.cardType === "minion") info += `\n- Stats: ${card.attack}/${card.health} (attack/health)`;
+    if (card.textGold && card.textGold !== card.text) info += `\n- Golden: ${cleanText(card.textGold)}`;
+
+    const companion = card.cardType === "hero" ? getCompanion(card) : null;
+    if (companion) {
+      info += `\n- Companion: ${companion.name.fr} — ${cleanText(companion.text)}`;
+      info += `\n- Companion Stats: ${companion.attack}/${companion.health} (attack/health)`;
+    }
+
     return info;
   }
 

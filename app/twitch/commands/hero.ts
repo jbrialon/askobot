@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
-import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { fetchCardData, getHeroPower, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const heroCommand: CommandHandler = {
   name: "hero",
@@ -23,8 +24,11 @@ export const heroCommand: CommandHandler = {
         };
       }
 
+      const heroPower = getHeroPower(heroData);
+      const heroPowerText = heroPower ? `${heroPower.name.fr} - ${cleanText(heroPower.text)}` : "Aucune description disponible";
+
       return {
-        message: `${heroData.name.fr}: ${heroData.text || "Aucune description disponible"}`,
+        message: `${heroData.name.fr}: ${heroPowerText}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

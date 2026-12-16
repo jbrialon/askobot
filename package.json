@@ -5,7 +5,6 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "import": "node cron/fetch-data.js",
     "clean": "rm -rf dist",
     "build": "npm run clean && tsc --noCheck",
     "start": "node dist/app.js",

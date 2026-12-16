@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const cardCommand: CommandHandler = {
   name: "card",
@@ -23,17 +24,8 @@ export const cardCommand: CommandHandler = {
         };
       }
 
-      if (cardData.companion) {
-        return {
-          message: `${cardData.companion.name} - T${cardData.companion.tier}: ${cardData.companion.text}`,
-          emotion: "",
-          animation: "",
-          emoji: "🤖",
-        };
-      }
-
       return {
-        message: `${cardData.name.fr} - T${cardData.battlegrounds.tavernTier}: ${cardData.text}`,
+        message: `${cardData.name.fr} - T${cardData.tier}: ${cleanText(cardData.text)}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

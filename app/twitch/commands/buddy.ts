@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
-import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { fetchCardData, getCompanion, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const buddyCommand: CommandHandler = {
   name: "buddy",
@@ -14,7 +15,9 @@ export const buddyCommand: CommandHandler = {
       const heroName = params.join(" ");
       const heroData = await fetchCardData(heroName, CARD_TYPES.HERO);
 
-      if (!heroData || !heroData.companion) {
+      const companion = heroData ? getCompanion(heroData) : null;
+
+      if (!companion) {
         return {
           message: "Aucune information trouvée pour le buddy 🤔",
           emotion: "",
@@ -24,7 +27,7 @@ export const buddyCommand: CommandHandler = {
       }
 
       return {
-        message: `${heroData.companion.name} - T${heroData.companion.tier}: ${heroData.companion.text}`,
+        message: `${companion.name.fr} - T${companion.tier}: ${cleanText(companion.text)}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

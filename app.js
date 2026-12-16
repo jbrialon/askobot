@@ -29,6 +29,7 @@ import askobot from "./app/services/askobot.ts";
 
 // Utils
 import { log } from "./app/utils/log.js";
+import { scheduleCardImport } from "./app/utils/card-scheduler.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,11 +51,6 @@ async function startServer() {
       }),
     );
   }
-
-  // Route for serving Battlegrounds card data
-  app.get("/api/cards", (req, res) => {
-    res.sendFile(path.join(projectRoot, "db", "cards.json"));
-  });
 
   // Route for the public list of chat commands
   app.use("/api/commands", commandsRouter);
@@ -97,7 +93,13 @@ async function startServer() {
       message: "🚀 Askowbot Launch success 🚀",
       channel: "system",
     });
+    scheduleCardImport();
   });
+
+  // Discord never gets ready when bots are disabled, so the import starts right away
+  if (process.env["DISABLE_BOTS"] === "true") {
+    scheduleCardImport();
+  }
 }
 
 startServer();

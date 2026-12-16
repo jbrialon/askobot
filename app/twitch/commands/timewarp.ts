@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const timewarpCommand: CommandHandler = {
   name: "timewarp",
@@ -23,15 +24,10 @@ export const timewarpCommand: CommandHandler = {
         };
       }
 
-      const tierLabel =
-        cardData.battlegrounds.tavernTier === 3
-          ? "chronodistorsion mineure"
-          : cardData.battlegrounds.tavernTier === 5
-            ? "chronodistorsion majeure"
-            : `T${cardData.battlegrounds.tavernTier}`;
+      const tierLabel = cardData.tier === 3 ? "chronodistorsion mineure" : cardData.tier === 5 ? "chronodistorsion majeure" : `T${cardData.tier}`;
 
       return {
-        message: `${cardData.name.fr} - ${tierLabel}: ${cardData.text || "Aucune description disponible"}`,
+        message: `${cardData.name.fr} - ${tierLabel}: ${cleanText(cardData.text) || "Aucune description disponible"}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { cleanText } from "../../utils/utils.js";
 
 export const spellCommand: CommandHandler = {
   name: "spell",
@@ -24,7 +25,7 @@ export const spellCommand: CommandHandler = {
       }
 
       return {
-        message: `${spellData.name.fr} - T${spellData.battlegrounds.tavernTier}: ${spellData.text}`,
+        message: `${spellData.name.fr} - T${spellData.tier}: ${cleanText(spellData.text)}`,
         emotion: "",
         animation: "",
         emoji: "🤖",

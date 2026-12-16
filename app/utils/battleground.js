@@ -1,8 +1,9 @@
 import fetch from "node-fetch";
 import Fuse from "fuse.js";
+import { existsSync, readFileSync, statSync } from "fs";
 
 import { MemoryCache } from "../classes/memory-cache.js";
-import { getValidToken, cleanText } from "./utils.js";
+import { CARDS_FILE } from "./card-import.ts";
 
 const VALID_REGIONS = ["EU", "US", "AP"];
 const PLAYERS_PER_PAGE = 25;
@@ -11,31 +12,17 @@ const CURRENT_BG_SEASON = 20;
 const CURRENT_ARENA_SEASON = 4;
 const cache = new MemoryCache();
 
+// Same values as the hsbg.cards `cardType` field, TIMEWARP is matched with `isTimewarped` instead
 export const CARD_TYPES = {
-  HERO: 3,
-  MINION: 4,
-  HERO_POWER: 10,
-  SPELL: 42,
-  ANOMALY: 43,
-  TRINKET: 44,
-  COMPANION: 45,
-  REWARD: 40,
-  TIMEWARP: 999,
-};
-
-export const MINION_TYPES = {
-  NONE: 0,
-  UNDEAD: 11,
-  MURLOC: 14,
-  DEMON: 15,
-  MECH: 17,
-  ELEMENTAL: 18,
-  BEAST: 20,
-  PIRATE: 23,
-  DRAGON: 24,
-  ALL: 26,
-  QUILBOAR: 43,
-  NAGA: 92,
+  HERO: "hero",
+  HERO_POWER: "hero_power",
+  MINION: "minion",
+  SPELL: "spell",
+  ANOMALY: "anomaly",
+  TRINKET: "trinket",
+  QUEST: "quest",
+  REWARD: "reward",
+  TIMEWARP: "timewarp",
 };
 
 export const LEADERBOARD_TYPES = {
@@ -44,47 +31,62 @@ export const LEADERBOARD_TYPES = {
   ARENA: "undergroundarena",
 };
 
-/**
- * Loads card data from the /api/cards endpoint
- * Prevents duplicate concurrent requests but always fetches fresh data
- */
-// Promise to track ongoing card data fetch (prevents duplicate concurrent requests)
-let cardsLoadPromise = null;
+let cardStore = {
+  modifiedTime: 0,
+  cards: [],
+  cardsById: new Map(),
+};
 
-const loadCardData = async () => {
-  // If already fetching, return the existing promise
-  if (cardsLoadPromise !== null) {
-    return cardsLoadPromise;
+/**
+ * Returns the cards from db/cards.json, kept in memory
+ * @description
+ * - The file is only read again when its modification time changes (after an import)
+ * - Returns an empty store when the file doesn't exist yet
+ */
+const loadCardData = () => {
+  if (!existsSync(CARDS_FILE)) {
+    return cardStore;
   }
 
-  // Create new fetch promise
-  cardsLoadPromise = (async () => {
-    try {
-      let apiUrl = process.env["APP_URL"];
+  const modifiedTime = statSync(CARDS_FILE).mtimeMs;
+  if (modifiedTime === cardStore.modifiedTime) {
+    return cardStore;
+  }
 
-      // In development, append the port to the URL
-      if (process.env["APP_ENV"] === "development") {
-        const port = process.env["APP_PORT"];
-        apiUrl = `${apiUrl}:${port}`;
-      }
+  const fileContent = JSON.parse(readFileSync(CARDS_FILE, "utf-8"));
+  const cardsById = new Map();
+  for (const card of fileContent.cards) {
+    cardsById.set(card.id, card);
+  }
 
-      const response = await fetch(`${apiUrl}/api/cards`);
+  cardStore = {
+    modifiedTime,
+    cards: fileContent.cards,
+    cardsById,
+  };
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+  return cardStore;
+};
 
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error loading card data:", error);
-      throw error;
-    } finally {
-      cardsLoadPromise = null;
+export const getCardById = (cardId) => {
+  return loadCardData().cardsById.get(cardId) ?? null;
+};
+
+export const getCompanion = (heroCard) => {
+  return heroCard.companionId ? getCardById(heroCard.companionId) : null;
+};
+
+/**
+ * A hero's childIds mixes its hero power with its skins, so the hero power is picked by its cardType
+ */
+export const getHeroPower = (heroCard) => {
+  for (const childId of heroCard.childIds ?? []) {
+    const childCard = getCardById(childId);
+    if (childCard?.cardType === CARD_TYPES.HERO_POWER) {
+      return childCard;
     }
-  })();
-
-  return cardsLoadPromise;
+  }
+  return null;
 };
 
 /**
@@ -262,103 +264,69 @@ export const fetchLeaderboardData = async (args, leaderboardType = LEADERBOARD_T
 };
 
 /**
+ * Keeps only the cards of one type (undefined = every card)
+ * @description Timewarped cards are minions or spells too, so they only show up with CARD_TYPES.TIMEWARP
+ */
+const filterByType = (cards, type) => {
+  switch (type) {
+    case undefined:
+      return cards;
+    case CARD_TYPES.TIMEWARP:
+      return cards.filter((card) => card.isTimewarped);
+    default:
+      return cards.filter((card) => card.cardType === type && !card.isTimewarped);
+  }
+};
+
+/**
  * Searches for a card by name using fuzzy matching
  * @param {string} cardName - The name of the card to search for (supports French and English)
- * @param {number} type - The card type to filter by (use CARD_TYPES constants)
+ * @param {string} type - The card type to filter by (use CARD_TYPES constants)
  * @description
  * - Uses Fuse.js for fuzzy string matching with a threshold of 0.3
  * - Searches in both French and English card names
  * - Filters cards by type before searching for better accuracy
  */
 export const fetchCardData = async (cardName, type, threshold = 0.3) => {
-  // Ensure card data is loaded
-  const cardData = await loadCardData();
+  const dataset = filterByType(loadCardData().cards, type);
 
-  // search keys based on card type
-  let searchKeys = ["name.en", "name.fr"];
+  const fuse = new Fuse(dataset, {
+    keys: ["name.fr", "name.en"],
+    threshold,
+    includeScore: true,
+  });
 
-  // don't look up for buddies when looking for heroes (some share the same name)
-  if (type !== CARD_TYPES.HERO) {
-    searchKeys.push("companion.name");
-  }
-
-  const options = {
-    keys: searchKeys,
-    threshold, // Lower threshold means stricter matches
-    includeScore: true, // Include match score for sorting
-  };
-
-  // Filter cards based on type (undefined = search all cards)
-  let dataset;
-  switch (type) {
-    case CARD_TYPES.HERO:
-      dataset = cardData.filter((card) => card.battlegrounds?.hero === true && !card.battlegrounds?.quest && !card.battlegrounds?.reward);
-      break;
-    case CARD_TYPES.TRINKET:
-      dataset = cardData.filter((card) => card.battlegrounds?.trinket === true);
-      break;
-    case CARD_TYPES.ANOMALY:
-      dataset = cardData.filter((card) => card.battlegrounds?.anomaly === true);
-      break;
-    case CARD_TYPES.SPELL:
-      dataset = cardData.filter((card) => card.battlegrounds?.spell === true);
-      break;
-    case CARD_TYPES.REWARD:
-      dataset = cardData.filter((card) => card.battlegrounds?.reward === true);
-      break;
-    case CARD_TYPES.TIMEWARP:
-      dataset = cardData.filter((card) => card.battlegrounds?.timewarp === true);
-      break;
-    case undefined:
-      dataset = cardData;
-      break;
-    default:
-      const minionCards = cardData.filter(
-        (card) =>
-          !card.battlegrounds?.hero &&
-          !card.battlegrounds?.quest &&
-          !card.battlegrounds?.reward &&
-          !card.battlegrounds?.trinket &&
-          !card.battlegrounds?.anomaly &&
-          !card.battlegrounds?.spell &&
-          !card.battlegrounds?.timewarp,
-      );
-      const heroesWithCompanions = cardData.filter((card) => card.battlegrounds?.hero === true && card.companion);
-      dataset = [...minionCards, ...heroesWithCompanions];
-  }
-
-  // Initialize Fuse.js
-  const fuse = new Fuse(dataset, options);
-
-  // Perform the search
   const results = fuse.search(cardName);
-
   if (results.length === 0) {
-    return null; // No matches
+    return null;
   }
 
-  // Return the best match
   return results[0].item;
 };
 
-export const searchCardsByTribe = async (tribeName, tier) => {
-  const cardData = await loadCardData();
-  const tribeIds = tribeName
+/**
+ * Lists the tavern minions of one or more tribes
+ * @param {string} tribeNames - Comma-separated tribes from IntentCore (e.g. "NAGA,DRAGON"), NONE means tribeless
+ * @param {string} [tier] - Optional tavern tier
+ * @description Only tavern minions are listed, buddies and tokens are left out
+ */
+export const searchCardsByTribe = async (tribeNames, tier) => {
+  const wantedTribes = tribeNames
     .split(",")
-    .map((t) => MINION_TYPES[t.trim()])
-    .filter((id) => id !== undefined);
+    .map((tribe) => tribe.trim().toLowerCase())
+    .filter((tribe) => tribe !== "");
 
-  if (tribeIds.length === 0) return [];
+  if (wantedTribes.length === 0) return [];
 
-  return cardData.filter((card) => {
-    if (card.cardTypeId !== CARD_TYPES.MINION) return false;
+  return loadCardData().cards.filter((card) => {
+    if (card.cardType !== CARD_TYPES.MINION || !card.categories?.includes("tavern")) return false;
 
-    const matchesTribe = tribeIds.some((tribeId) => card.minion?.typeId === tribeId || card.minion?.multiTypeIds?.includes(tribeId));
-
+    const cardTribes = card.minionTypes.map((tribe) => tribe.toLowerCase());
+    const matchesTribe = wantedTribes.some((tribe) => (tribe === "none" ? cardTribes.length === 0 : cardTribes.includes(tribe)));
     if (!matchesTribe) return false;
 
     if (tier) {
-      return card.minion?.tier === Number(tier);
+      return card.tier === Number(tier);
     }
 
     return true;
@@ -366,10 +334,8 @@ export const searchCardsByTribe = async (tribeName, tier) => {
 };
 
 export const searchCards = async (cardName, threshold = 0.3, limit = 3) => {
-  const cardData = await loadCardData();
-
-  const fuse = new Fuse(cardData, {
-    keys: ["name.en", "name.fr", "companion.name"],
+  const fuse = new Fuse(loadCardData().cards, {
+    keys: ["name.fr", "name.en"],
     threshold,
     includeScore: true,
   });
@@ -377,210 +343,5 @@ export const searchCards = async (cardName, threshold = 0.3, limit = 3) => {
   const results = fuse.search(cardName);
   if (results.length === 0) return [];
 
-  return results.slice(0, limit).map((r) => ({ card: r.item, score: r.score }));
-};
-
-/**
- * Fetches all Battlegrounds card data from the Blizzard API
- * @description
- * - Fetches cards in both French and English locales
- * - Merges card data by slug to combine translations
- * - Includes companion, upgrade (golden), and hero power data
- */
-export const fetchAllCardData = async () => {
-  const token = await getValidToken();
-  const baseUrls = [
-    `https://eu.api.blizzard.com/hearthstone/cards?locale=fr_FR&gameMode=battlegrounds`,
-    `https://eu.api.blizzard.com/hearthstone/cards?locale=en_US&gameMode=battlegrounds`,
-  ];
-
-  let allCards = [];
-  let currentPages = [1, 1]; // Tracks the page for each locale
-
-  try {
-    while (true) {
-      const responses = await Promise.all(
-        baseUrls.map((baseUrl, index) =>
-          fetch(`${baseUrl}&page=${currentPages[index]}`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          }),
-        ),
-      );
-
-      const data = await Promise.all(responses.map((response) => response.json()));
-      const localeResults = await Promise.all(
-        data.map(async (localeData, localeIndex) => {
-          const localeCards = localeData.cards || [];
-          return Promise.all(
-            localeCards.map(async (card) => {
-              let { slug, name, text, childIds, battlegrounds, cardTypeId, health, attack, minionTypeId, multiTypeIds } = card;
-              const cleanedBattlegrounds = battlegrounds
-                ? {
-                    hero: battlegrounds.hero,
-                    quest: battlegrounds.quest,
-                    reward: battlegrounds.reward,
-                    duosOnly: battlegrounds.duosOnly,
-                    solosOnly: battlegrounds.solosOnly,
-                    spell: cardTypeId === 42,
-                    anomaly: cardTypeId === 43,
-                    trinket: cardTypeId === 44,
-                    timewarp: cardTypeId === 999,
-                    tavernTier: battlegrounds.tier,
-                  }
-                : undefined;
-
-              // get minion data
-              let minion;
-              if (cardTypeId === 4) {
-                minion = {
-                  tier: battlegrounds?.tier,
-                  health: health,
-                  attack: attack,
-                  typeId: minionTypeId ?? MINION_TYPES.NONE,
-                  multiTypeIds: multiTypeIds ?? [],
-                };
-              }
-
-              // get golden text
-              let upgradeText;
-              if (battlegrounds?.upgradeId && localeIndex === 0) {
-                try {
-                  const upgradeResponse = await fetch(
-                    `https://eu.api.blizzard.com/hearthstone/cards?locale=fr_FR&gameMode=battlegrounds&id=${battlegrounds.upgradeId}`,
-                    {
-                      headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                      },
-                    },
-                  );
-
-                  if (upgradeResponse.ok) {
-                    const upgradeData = await upgradeResponse.json();
-                    const upgradeCard = upgradeData.cards?.[0];
-                    if (upgradeCard && upgradeCard.text) {
-                      upgradeText = cleanText(upgradeCard.text);
-                    }
-                  }
-                } catch (upgradeError) {
-                  console.error("Failed to fetch upgrade card data:", upgradeError);
-                }
-              }
-
-              // get hero power text
-              if (battlegrounds?.hero && Array.isArray(childIds) && localeIndex === 0) {
-                for (const childId of childIds) {
-                  try {
-                    const childResponse = await fetch(
-                      `https://eu.api.blizzard.com/hearthstone/cards?locale=fr_FR&gameMode=battlegrounds&id=${childId}`,
-                      {
-                        headers: {
-                          Authorization: `Bearer ${token}`,
-                          "Content-Type": "application/json",
-                        },
-                      },
-                    );
-
-                    if (childResponse.ok) {
-                      const childData = await childResponse.json();
-                      const childCard = childData.cards?.[0];
-                      if (childCard && childCard.cardTypeId === 10 && childCard.text) {
-                        text = cleanText(childCard.text);
-                        break; // Update the text and stop searching
-                      }
-                    }
-                  } catch (childError) {
-                    console.error("Failed to fetch child card data:", childError);
-                  }
-                }
-              }
-
-              // get companion data
-              let companion;
-              if (battlegrounds?.companionId) {
-                try {
-                  const companionResponse = await fetch(
-                    `https://eu.api.blizzard.com/hearthstone/cards?locale=fr_FR&gameMode=battlegrounds&id=${battlegrounds.companionId}`,
-                    {
-                      headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                      },
-                    },
-                  );
-
-                  if (companionResponse.ok) {
-                    const companionData = await companionResponse.json();
-                    const companionCard = companionData.cards?.[0];
-                    if (companionCard && companionCard.name && companionCard.text) {
-                      companion = {
-                        name: companionCard.name,
-                        text: cleanText(companionCard.text),
-                        tier: companionCard.battlegrounds.tier,
-                        health: companionCard.health,
-                        attack: companionCard.attack,
-                        typeId: companionCard.minionTypeId ?? MINION_TYPES.NONE,
-                        multiTypeIds: companionCard.multiTypeIds ?? [],
-                      };
-                    }
-                  }
-                } catch (companionError) {
-                  console.error("Failed to fetch companion card data:", companionError);
-                }
-              }
-
-              return {
-                slug,
-                name: {
-                  [localeIndex === 0 ? "fr" : "en"]: name,
-                },
-                text: localeIndex === 0 ? cleanText(text) : undefined, // Keep only French text
-                upgradeText,
-                companion,
-                minion,
-                cardTypeId,
-                battlegrounds: cleanedBattlegrounds,
-              };
-            }),
-          );
-        }),
-      );
-
-      // Combine results from both locales
-      allCards = allCards.concat(localeResults.flat());
-
-      // Increment pages for locales
-      currentPages = currentPages.map((page, index) => (page < data[index].pageCount ? page + 1 : page));
-
-      // Break the loop if all pages for both locales are fetched
-      if (currentPages.every((page, index) => page >= data[index].pageCount)) {
-        break;
-      }
-    }
-
-    // Merge card data by slug
-    const mergedCards = allCards.reduce((acc, card) => {
-      if (!acc[card.slug]) {
-        acc[card.slug] = { ...card };
-      } else {
-        acc[card.slug] = {
-          ...acc[card.slug],
-          name: { ...acc[card.slug].name, ...card.name },
-          text: acc[card.slug].text || card.text, // Keep French text
-          upgradeText: acc[card.slug].upgradeText || card.upgradeText, // Keep French text
-          minion: acc[card.slug].minion || card.minion,
-          companion: acc[card.slug].companion || card.companion,
-        };
-      }
-      return acc;
-    }, {});
-
-    return Object.values(mergedCards);
-  } catch (error) {
-    console.error("fetchCards:", error);
-    return [];
-  }
+  return results.slice(0, limit).map((result) => ({ card: result.item, score: result.score }));
 };

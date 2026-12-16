@@ -19,7 +19,6 @@ RUN npm ci --omit=dev
 
 COPY app.js config.js tsconfig.json ./
 COPY app/ ./app/
-COPY cron/ ./cron/
 COPY db/ ./db/
 COPY --from=frontend-build /app/front/dist ./front/dist
 
