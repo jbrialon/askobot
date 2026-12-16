@@ -69,8 +69,14 @@ export default class Appear {
         );
     });
 
-    // Ready: TODO make it say something
-    this.timeline.addLabel("ready", 1.6).call(() => this.askobot.play("zoom"), null, "ready");
+    // Ready: TODO make it say something -> but we need user interaction first
+    this.timeline.addLabel("ready", 1.6).call(
+      () => {
+        // this.askobot.play("zoom");
+      },
+      null,
+      "ready",
+    );
   }
 
   setDebug(folder) {

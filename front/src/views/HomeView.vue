@@ -18,7 +18,7 @@
             >
               <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
               <span class="home__description">{{ command.description }}</span>
-              <span v-if="command.aliases.length" class="home__aliases">aussi {{ formatAliases(command.aliases) }}</span>
+              <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
             </button>
 
             <p class="home__hint">Demande-lui, par exemple</p>
@@ -50,7 +50,7 @@
                 >
                   <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
                   <span class="home__description">{{ command.description }}</span>
-                  <span v-if="command.aliases.length" class="home__aliases">aussi {{ formatAliases(command.aliases) }}</span>
+                  <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
                 </button>
               </li>
             </ul>
@@ -68,7 +68,7 @@
                 >
                   <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
                   <span class="home__description">{{ command.description }}</span>
-                  <span v-if="command.aliases.length" class="home__aliases">aussi {{ formatAliases(command.aliases) }}</span>
+                  <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
                 </button>
               </li>
             </ul>
@@ -96,6 +96,7 @@ import HomeChatInput from "@/components/home/HomeChatInput.vue";
 import { chatExamples, commandExamples, commandGroups, type ChatExample, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
 import manager from "@/services/manager";
+import Experience from "@/Experience/Experience";
 
 type Status = "loading" | "ready" | "error";
 
@@ -134,6 +135,11 @@ export default defineComponent({
     // We play the audio then the bubble animation is over
     selectedExample(): void {
       manager.trigger("example-voice", null);
+
+      // No bubbles on mobile, so the voice starts right away
+      if (new Experience().sizes?.isMobile) {
+        this.speakSelectedExample();
+      }
     },
   },
   async mounted(): Promise<void> {
@@ -378,6 +384,10 @@ export default defineComponent({
   .home__chat,
   .home__legend-click {
     display: none;
+  }
+
+  .home__command {
+    pointer-events: none;
   }
 
   .home__command.is-selected {
