@@ -1,39 +1,133 @@
 <template>
-  <main class="page page--centered grey-background">
-    <div class="panel">
-      <h3>Askobot</h3>
+  <main class="page grey-background home">
+    <section class="home__box">
+      <p v-if="status === 'loading'" class="home__status">Chargement des commandes...</p>
+      <p v-else-if="status === 'error'" class="home__status home__status--error">Impossible de charger les commandes.</p>
 
-      <p v-if="status === 'loading'">Chargement des commandes...</p>
-      <p v-else-if="status === 'error'" class="panel--error">Impossible de charger les commandes.</p>
+      <div v-else class="home__grid">
+        <div class="home__column">
+          <div class="home__group">
+            <h2 class="home__label">Discuter · {{ groupedCommands.discuter.length }}</h2>
+            <button
+              v-for="command in groupedCommands.discuter"
+              :key="command.name"
+              type="button"
+              class="home__command"
+              :class="{ 'is-selected': isSelected(chatExamples[0]) }"
+              @click="selectCommand(command.name)"
+            >
+              <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
+              <span class="home__description">{{ command.description }}</span>
+              <span v-if="command.aliases.length" class="home__aliases">aussi {{ formatAliases(command.aliases) }}</span>
+            </button>
 
-      <template v-else>
-        <h4 class="home__title">Commandes</h4>
-        <dl class="home__commands">
-          <div v-for="command in commands" :key="command.name">
-            <dt>
-              <code>!{{ command.name }} {{ command.usage }}</code>
-            </dt>
-            <dd>{{ command.description }}</dd>
+            <p class="home__hint">Demande-lui, par exemple</p>
+            <ul class="home__examples">
+              <li v-for="example in chatExamples" :key="example.question">
+                <button
+                  type="button"
+                  class="home__example"
+                  :class="{ 'is-selected': isSelected(example) }"
+                  @click="selectedExample = example"
+                >
+                  « {{ example.label }} »
+                </button>
+              </li>
+            </ul>
           </div>
-        </dl>
-      </template>
-    </div>
+        </div>
+
+        <div class="home__column">
+          <div class="home__group">
+            <h2 class="home__label">Cartes Battlegrounds · {{ groupedCommands.cartes.length }}</h2>
+            <ul class="home__list home__list--columns">
+              <li v-for="command in groupedCommands.cartes" :key="command.name">
+                <button
+                  type="button"
+                  class="home__command"
+                  :class="{ 'is-selected': isSelected(commandExamples[command.name]) }"
+                  @click="selectCommand(command.name)"
+                >
+                  <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
+                  <span class="home__description">{{ command.description }}</span>
+                  <span v-if="command.aliases.length" class="home__aliases">aussi {{ formatAliases(command.aliases) }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div class="home__group">
+            <h2 class="home__label">Infos · {{ groupedCommands.infos.length }}</h2>
+            <ul class="home__list home__list--columns">
+              <li v-for="command in groupedCommands.infos" :key="command.name">
+                <button
+                  type="button"
+                  class="home__command"
+                  :class="{ 'is-selected': isSelected(commandExamples[command.name]) }"
+                  @click="selectCommand(command.name)"
+                >
+                  <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
+                  <span class="home__description">{{ command.description }}</span>
+                  <span v-if="command.aliases.length" class="home__aliases">aussi {{ formatAliases(command.aliases) }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <p class="home__legend">
+            <span class="home__legend-click">Clique une commande pour voir un exemple // </span>[ ] optionnel // &lt; &gt; obligatoire
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="home__talk">
+      <HomePreview v-if="selectedExample" :example="selectedExample" />
+    </aside>
+
+    <!-- <HomeChatInput class="home__chat" /> -->
   </main>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import HomePreview from "@/components/home/HomePreview.vue";
+import HomeChatInput from "@/components/home/HomeChatInput.vue";
+import { chatExamples, commandExamples, commandGroups, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
 
 type Status = "loading" | "ready" | "error";
 
 export default defineComponent({
   name: "HomeView",
+  components: {
+    HomePreview,
+    HomeChatInput,
+  },
   data() {
     return {
       status: "loading" as Status,
       commands: [] as ChatCommand[],
+      chatExamples: chatExamples,
+      commandExamples: commandExamples,
+      selectedExample: null as HomeExample | null,
     };
+  },
+  computed: {
+    groupedCommands(): Record<CommandGroup, ChatCommand[]> {
+      const groups: Record<CommandGroup, ChatCommand[]> = {
+        discuter: [],
+        cartes: [],
+        infos: [],
+      };
+
+      for (const command of this.commands) {
+        const group = commandGroups[command.name] ?? "infos";
+        groups[group].push(command);
+      }
+
+      return groups;
+    },
   },
   async mounted(): Promise<void> {
     try {
@@ -49,15 +143,238 @@ export default defineComponent({
       this.status = "error";
     }
   },
+  methods: {
+    formatAliases(aliases: string[]): string {
+      return aliases.map((alias) => `!${alias}`).join(" · ");
+    },
+    // Compared by question because Vue wraps the stored object in a proxy
+    isSelected(example: HomeExample | undefined): boolean {
+      return example !== undefined && this.selectedExample !== null && example.question === this.selectedExample.question;
+    },
+    selectCommand(name: string): void {
+      const example = name === "askowbot" ? chatExamples[0] : commandExamples[name];
+      if (example) {
+        this.selectedExample = example;
+      }
+    },
+  },
 });
 </script>
 
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap");
+</style>
+
 <style scoped>
-.home__title {
-  margin-top: 1.5rem;
+.home {
+  --home-ink: #1d1d1f;
+  --home-muted: #737377;
+  --home-muted-dark: #5c5c60;
+  --home-accent: #e8643c;
+  --home-label: #0a78a6;
+  --home-selected: rgb(232 100 60 / 0.12);
+  --home-hover: rgb(232 100 60 / 0.07);
+  --home-divider: rgb(0 0 0 / 0.07);
+  --home-font-tag: "Chakra Petch", sans-serif;
+
+  color: var(--home-ink);
+  font-family: "JetBrains Mono", var(--font-mono);
+  font-size: 13px;
 }
 
-.home__commands > div + div {
-  margin-top: 1rem;
+.home__box {
+  position: fixed;
+  top: 40px;
+  left: 40px;
+  z-index: var(--z-ui);
+  /* Leaves room for the talk unit on the right */
+  width: min(1000px, calc(100vw - 472px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 22px 26px;
+  border: 1px solid #ffffff;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(12px);
+}
+
+.home__talk {
+  position: fixed;
+  top: 50px;
+  right: 40px;
+  z-index: var(--z-ui);
+  width: 360px;
+}
+
+.home__status--error {
+  color: var(--home-accent);
+}
+
+.home__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  column-gap: 40px;
+}
+
+.home__column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.home__column > .home__legend {
+  margin-top: auto;
+  text-align: right;
+}
+
+.home__chat {
+  position: fixed;
+  right: 40px;
+  bottom: 28px;
+  z-index: var(--z-ui);
+  width: 360px;
+}
+.home__label {
+  margin-bottom: 6px;
+  padding-left: 8px;
+  color: var(--home-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.home__list {
+  list-style: none;
+}
+
+.home__list--columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+}
+
+.home__list--columns > li {
+  display: flex;
+}
+
+.home__command {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--home-divider);
+  background: none;
+  color: inherit;
+  line-height: 18px;
+  text-align: left;
+}
+
+.home__command:hover {
+  background: var(--home-hover);
+}
+
+.home__command.is-selected {
+  background: var(--home-selected);
+}
+
+.home__name {
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.home__description {
+  color: var(--home-muted);
+  font-size: 11.5px;
+}
+
+.home__aliases {
+  margin-top: 2px;
+  color: var(--home-muted);
+  font-size: 10.5px;
+  opacity: 0.8;
+}
+
+.home__hint {
+  margin: 10px 0 6px;
+  padding-left: 8px;
+  color: var(--home-muted-dark);
+}
+
+.home__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+}
+
+.home__example {
+  width: 100%;
+  padding: 4px 7px;
+  border: 1px solid var(--home-divider);
+  border-radius: 4px;
+  background: #f2f2f3;
+  color: inherit;
+  line-height: 18px;
+  text-align: left;
+}
+
+.home__example:hover {
+  background: var(--home-hover);
+}
+
+.home__example.is-selected {
+  border-color: var(--home-accent);
+}
+
+.home__command:focus-visible,
+.home__example:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 1px;
+}
+
+.home__legend {
+  margin-top: 10px;
+  padding-left: 8px;
+  color: var(--home-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 767px) {
+  .home__box {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+    height: 70dvh;
+    max-height: none;
+  }
+
+  .home__grid {
+    grid-template-columns: 1fr;
+    row-gap: 18px;
+  }
+
+  .home__list--columns {
+    grid-template-columns: 1fr;
+  }
+
+  .home__talk,
+  .home__chat,
+  .home__hint,
+  .home__examples,
+  .home__legend-click {
+    display: none;
+  }
+
+  .home__command.is-selected {
+    background: none;
+  }
+
+  .home__column > .home__legend {
+    text-align: left;
+  }
 }
 </style>
