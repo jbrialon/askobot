@@ -1,9 +1,10 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
-import { fetchLeaderboardData, LEADERBOARD_TYPES } from "../../utils/battleground.js";
+import { fetchLeaderboardData } from "../../battlegrounds/leaderboard.ts";
+import { LEADERBOARD_TYPES } from "../../battlegrounds/types.ts";
 import { getFrenchOrdinal } from "../../utils/utils.js";
 import config from "../../../config.js";
-import { askobotCommand } from "./askobot.ts";
+import askobot from "../../services/askobot.ts";
 
 export const bgRankCommand: CommandHandler = {
   name: "bgrank",
@@ -42,15 +43,21 @@ export const bgRankCommand: CommandHandler = {
           emotion: "",
           animation: "",
           emoji: emoji,
+          memoryNote: `[!bgrank] ${player.accountid} : ${getFrenchOrdinal(player.rank)}, ${player.rating} MMR${isDuo ? " (duo)" : ""}`,
         };
       } else {
         // if Player is not found, we generate a creative message
-        return await askobotCommand.execute(
+        const notFoundResponse: CommandResponse = await askobot.generateResponse(
           channel,
-          user,
-          [`invente un message comme quoi le joueur ${params[0]} n'a pas été trouvé dans le classement`],
-          msg,
+          msg.userInfo.displayName || user,
+          `invente un message comme quoi le joueur ${params[0]} n'a pas été trouvé dans le classement`,
+          "twitch",
+          { saveToMemory: false },
         );
+
+        notFoundResponse.memoryNote = `[!bgrank] ${params[0]} introuvable dans le classement${isDuo ? " duo" : ""}`;
+
+        return notFoundResponse;
       }
     } catch (error) {
       console.error("Error fetching leaderboard data:", error);

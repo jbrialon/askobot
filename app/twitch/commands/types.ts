@@ -5,6 +5,7 @@ export interface CommandResponse {
   emotion?: string;
   animation?: string;
   emoji?: string;
+  memoryNote?: string;
 }
 
 export interface CommandHandler {

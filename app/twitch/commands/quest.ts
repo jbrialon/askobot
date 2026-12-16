@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
-import { fetchCardData, CARD_TYPES } from "../../utils/battleground.js";
+import { fetchCardData } from "../../battlegrounds/cards.ts";
+import { CARD_TYPES } from "../../battlegrounds/types.ts";
 import { cleanText } from "../../utils/utils.js";
 
 export const questCommand: CommandHandler = {
@@ -29,6 +30,7 @@ export const questCommand: CommandHandler = {
         emotion: "",
         animation: "",
         emoji: "🤖",
+        memoryNote: `[!quest] ${questData.name.fr}`,
       };
     } catch (error) {
       console.error("Error fetching quest data:", error);

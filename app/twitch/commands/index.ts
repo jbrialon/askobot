@@ -8,7 +8,6 @@ import { questCommand } from "./quest.ts";
 import { spellCommand } from "./spell.ts";
 import { timewarpCommand } from "./timewarp.ts";
 import { anomalyCommand } from "./anomaly.ts";
-import { arenaRankCommand } from "./arena-rank.ts";
 import { patchCommand } from "./patch.ts";
 
 export const commands = [
@@ -22,6 +21,5 @@ export const commands = [
   spellCommand,
   timewarpCommand,
   anomalyCommand,
-  arenaRankCommand,
   patchCommand,
 ];

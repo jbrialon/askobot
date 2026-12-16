@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
-import { getLatestPatch } from "../../utils/battleground.js";
+import { getLatestPatch } from "../../battlegrounds/cards.ts";
 
 export const patchCommand: CommandHandler = {
   name: "patch",

@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "../../log.ts";
 import askobot from "../../services/askobot.ts";
 import { channelHasOBS } from "../../classes/socket.js";
 

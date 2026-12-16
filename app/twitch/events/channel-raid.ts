@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "../../log.ts";
 import askOS from "../../core/askOS.ts";
 import { getChannelData } from "../channel-data.ts";
 import chatBot from "../chat-bot.ts";

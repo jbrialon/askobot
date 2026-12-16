@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { apiClient } from "./auth-clients.ts";
-import { log } from "../utils/log.js";
+import { log } from "../log.ts";
 import { getAuthenticatedUserIds } from "../database/index.ts";
 
 const WEBHOOK_URL = `${process.env["APP_URL"]}/eventsub`;

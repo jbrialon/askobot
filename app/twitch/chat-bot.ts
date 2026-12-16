@@ -4,7 +4,8 @@ import { EventEmitter } from "events";
 
 import config from "../../config.js";
 import { commands } from "./commands/index.ts";
-import { log } from "../utils/log.js";
+import { log } from "../log.ts";
+import memoryCore from "../core/cores/memoryCore.ts";
 
 class ChatBot extends EventEmitter {
   private config: typeof config;
@@ -100,6 +101,11 @@ class ChatBot extends EventEmitter {
 
           if (response) {
             this.say(channel, response);
+
+            if (response.memoryNote) {
+              memoryCore.addConversation(channel, msg.userInfo.displayName, text, response.memoryNote);
+            }
+
             log.command({
               user: msg.userInfo.displayName,
               channel: channel,

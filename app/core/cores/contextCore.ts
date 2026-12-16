@@ -2,9 +2,10 @@ import knowledgeCore from "./knowledgeCore.ts";
 import personalityCore from "./personalityCore.ts";
 import responseCore from "./responseCore.ts";
 import { genericContext } from "../tapes/contextTape.ts";
-import { searchCards, searchCardsByTribe, getCompanion, getHeroPower } from "../../utils/battleground.js";
+import { searchCards, searchCardsByTribe, getCompanion, getHeroPower } from "../../battlegrounds/cards.ts";
+import type { Card } from "../../battlegrounds/types.ts";
 import { cleanText } from "../../utils/utils.js";
-import { getPatchContent } from "../../utils/patch-store.ts";
+import { getPatchContent } from "../../battlegrounds/patch-store.ts";
 
 import type { ChannelData } from "../../twitch/channel-data.ts";
 import type { ContextVars, ChannelConfig, BuildContextParams, IntentClassification } from "../types.ts";
@@ -53,7 +54,6 @@ export class ContextCore {
 - !askobot (!askowbot) — Ask you any question
 - !bgrank (!bg) — Check a player's Hearthstone Battlegrounds rank
 - !bgrankduo (!bgduo) — Check a player's Hearthstone Battlegrounds Duo rank
-- !arenarank (!ar) — Check a player's Hearthstone Arena rank
 - !card — Get information about a Hearthstone card
 - !hero — Get information about a Hearthstone Battlegrounds hero
 - !trinket — Get information about a Hearthstone trinket
@@ -103,7 +103,7 @@ export class ContextCore {
    * Builds all context variables by collecting data from various cores
    * and generating context-specific information
    */
-  private formatCardType(card: any): string {
+  private formatCardType(card: Card): string {
     const tierInfo = card.tier ? ` — Tier ${card.tier}` : "";
     const tribeInfo = card.minionTypes?.length ? ` (${card.minionTypes.join("/")})` : "";
     const timewarpInfo = card.isTimewarped ? "Timewarp " : "";
@@ -116,7 +116,7 @@ export class ContextCore {
     return card.cardType.charAt(0).toUpperCase() + card.cardType.slice(1);
   }
 
-  private formatCard(card: any, score: number): string {
+  private formatCard(card: Card, score: number): string {
     let info = `### ${card.name.fr} (${card.name.en}) — match: ${Math.round((1 - score) * 100)}%\n- Type: ${this.formatCardType(card)}`;
 
     if (card.cardType === "hero") {
@@ -141,7 +141,7 @@ export class ContextCore {
 
   private async buildTribeData(tribe: string, tier?: string): Promise<string> {
     try {
-      const results = await (searchCardsByTribe as any)(tribe, tier);
+      const results = await searchCardsByTribe(tribe, tier);
       if (!results || results.length === 0) {
         const tierInfo = tier ? ` tier ${tier}` : "";
         return `## Game Data\nNo${tierInfo} ${tribe} minions found in the database. Stay in character and tell the user nothing was found.`;
@@ -149,7 +149,7 @@ export class ContextCore {
 
       const tierInfo = tier ? ` tier ${tier}` : "";
       const header = `## Game Data (${results.length}${tierInfo} ${tribe} minions found)`;
-      const cards = results.map((card: any) => this.formatCard(card, 0)).join("\n");
+      const cards = results.map((card) => this.formatCard(card, 0)).join("\n");
 
       console.log(`${header}\n${cards}`);
       return `${header}\n${cards}`;
@@ -161,13 +161,13 @@ export class ContextCore {
 
   private async buildGameData(query: string): Promise<string> {
     try {
-      const results = await (searchCards as any)(query, 0.2, 3);
+      const results = await searchCards(query, 0.2, 3);
       if (!results || results.length === 0) {
         return `## Game Data\nNo match found for "${query}" in the database. Do NOT invent stats or effects. Stay in character and tell the user the card wasn't found in your database.`;
       }
 
       const header = `## Game Data (best matches for "${query}" — use the most relevant one, ignore poor matches)`;
-      const cards = results.map((r: any) => this.formatCard(r.card, r.score)).join("\n");
+      const cards = results.map((result) => this.formatCard(result.card, result.score)).join("\n");
 
       console.log(`${header}\n${cards}`);
       return `${header}\n${cards}`;

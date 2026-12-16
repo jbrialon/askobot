@@ -71,7 +71,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (action === "crawl") {
     const patchData = getPatchData();
     if (!patchData?.urlFr || !patchData?.urlEn) {
-      console.log("No patch URLs set. Use: node app/utils/patch-store.ts set <url>");
+      console.log("No patch URLs set. Use: node app/battlegrounds/patch-store.ts set <url>");
       process.exit(1);
     }
     import("./patch-crawler.ts").then(async ({ crawlAndSummarize }) => {
@@ -82,7 +82,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     });
   } else {
     console.log(
-      "Usage:\n  node app/utils/patch-store.ts set <url_fr> <url_en>\n  node app/utils/patch-store.ts get\n  node app/utils/patch-store.ts crawl",
+      "Usage:\n  node app/battlegrounds/patch-store.ts set <url_fr> <url_en>\n  node app/battlegrounds/patch-store.ts get\n  node app/battlegrounds/patch-store.ts crawl",
     );
   }
 }

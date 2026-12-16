@@ -10,7 +10,7 @@ class Askobot extends EventEmitter {
     user: string,
     message: string,
     platform: "twitch" | "discord" = "twitch",
-    { withVoice = false }: { withVoice?: boolean } = {},
+    { withVoice = false, saveToMemory = true }: { withVoice?: boolean; saveToMemory?: boolean } = {},
   ): Promise<AskobotResponse> {
     try {
       const response = await askOS.generateResponse({
@@ -19,6 +19,7 @@ class Askobot extends EventEmitter {
         message,
         platform,
         withVoice,
+        saveToMemory,
       });
 
       return {

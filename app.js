@@ -28,8 +28,8 @@ import discordBot from "./app/discord/discord-bot.ts";
 import askobot from "./app/services/askobot.ts";
 
 // Utils
-import { log } from "./app/utils/log.js";
-import { scheduleCardImport } from "./app/utils/card-scheduler.ts";
+import { log } from "./app/log.ts";
+import { scheduleCardImport } from "./app/battlegrounds/card-scheduler.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

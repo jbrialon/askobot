@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "../../log.ts";
 import askOS from "../../core/askOS.ts";
 import chatBot from "../chat-bot.ts";
 import { setStreamOnline, type ChannelData } from "../channel-data.ts";

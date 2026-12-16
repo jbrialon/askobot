@@ -1,8 +1,8 @@
 import { ChatInputCommandInteraction, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 
 import type { CommandHandler } from "./types.ts";
-import { setPatchUrls, setPatchContent } from "../../utils/patch-store.ts";
-import { crawlAndSummarize } from "../../utils/patch-crawler.ts";
+import { setPatchUrls, setPatchContent } from "../../battlegrounds/patch-store.ts";
+import { crawlAndSummarize } from "../../battlegrounds/patch-crawler.ts";
 
 export class SetPatchCommand implements CommandHandler {
   data = new SlashCommandBuilder()

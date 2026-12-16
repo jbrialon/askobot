@@ -66,8 +66,9 @@ class AskOS {
     const outputSchema = responseCore.createOutputSchema(params.withVoice);
     const response = await this.callMistral(input, outputSchema);
 
-    // Store conversation in MemoryCore
-    memoryCore.addConversation(params.channel, params.user, params.message, response.message, params.platform);
+    if (params.saveToMemory !== false) {
+      memoryCore.addConversation(params.channel, params.user, params.message, response.message, params.platform);
+    }
 
     logInteraction({
       type: "chat",

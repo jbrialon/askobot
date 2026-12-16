@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { log } from "../utils/log.js";
+import { log } from "../log.ts";
 import crypto from "crypto";
 
 import { handleStreamOnline } from "./events/stream-online.ts";

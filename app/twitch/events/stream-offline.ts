@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "../../log.ts";
 import { setStreamOffline } from "../channel-data.ts";
 
 export async function handleStreamOffline(event: any) {

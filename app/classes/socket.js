@@ -1,5 +1,5 @@
 import { Server as SocketIOServer } from "socket.io";
-import { log } from "../utils/log.js";
+import { log } from "../log.ts";
 
 let instance = null;
 export default class Socket {

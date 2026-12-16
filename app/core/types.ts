@@ -21,6 +21,7 @@ export interface GenerateResponseParams {
   message: string;
   platform?: "twitch" | "discord";
   withVoice?: boolean;
+  saveToMemory?: boolean;
 }
 
 export interface reactToEventParams {

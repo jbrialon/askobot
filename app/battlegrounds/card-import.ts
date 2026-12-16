@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 
+import type { LatestPatch } from "./types.ts";
+
 const CARDS_URL = "https://hsbg.cards/api/cards";
 const LATEST_PATCH_URL = "https://hsbg.cards/api/v1/patches/latest";
 export const CARDS_FILE = join(process.cwd(), "db/cards.json");
@@ -15,21 +17,6 @@ interface HsbgResponse {
   cards: HsbgCard[];
   patchDisplay: string;
   fetchedAt: string;
-}
-
-export interface PatchLink {
-  locale: string;
-  gameLocale: string | null;
-  url: string;
-}
-
-export interface LatestPatch {
-  version: string;
-  previousPatch: string;
-  season: string;
-  publishedAt: string;
-  url: string;
-  links: PatchLink[];
 }
 
 export interface ImportResult {

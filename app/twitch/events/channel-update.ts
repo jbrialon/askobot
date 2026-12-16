@@ -1,4 +1,4 @@
-import { log } from "../../utils/log.js";
+import { log } from "../../log.ts";
 import { updateChannelInfo } from "../channel-data.ts";
 
 export async function handleChannelUpdate(event: any) {
