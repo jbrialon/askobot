@@ -18,11 +18,13 @@ export default class Askobot {
     this.resources = this.experience.resources;
     this.camera = this.experience.camera;
     this.sounds = this.experience.sounds;
+    this.sizes = this.experience.sizes;
 
     // Options
     this.options = {
       defaultPosition: new THREE.Vector3(1.45, -0.5, -0.5),
-      defaultRotation: new THREE.Euler(-0.0, -0.5, 0.0),
+      mobilePosition: new THREE.Vector3(0, -1.2, -2.0),
+      defaultRotation: new THREE.Euler(0.0, -0.5, 0.0),
       float: {
         speed: 5,
         rotationIntensity: 0.05,
@@ -128,11 +130,20 @@ export default class Askobot {
   }
 
   setMovement() {
-    this.target = this.options.defaultPosition.clone();
+    this.target = this.getDefaultPosition();
     this.group.position.copy(this.target);
+
+    this.sizes.on("mobilechange", () => {
+      this.target.copy(this.getDefaultPosition());
+    });
     this.velocity = new THREE.Vector3();
 
     this.floatOffset = Math.random() * 10000;
+  }
+
+  getDefaultPosition() {
+    const position = this.sizes.isMobile ? this.options.mobilePosition : this.options.defaultPosition;
+    return position.clone();
   }
 
   setAnimations() {
@@ -159,6 +170,28 @@ export default class Askobot {
         console.error("Voice playback failed", error);
       });
     });
+
+    manager.on("example-voice", async (audioUrl) => {
+      clearTimeout(this.randomTimeout);
+
+      if (!audioUrl) {
+        this.sounds.stopVoice();
+        return;
+      }
+
+      try {
+        const response = await fetch(audioUrl);
+        if (!response.ok) throw new Error(`${audioUrl} returned ${response.status}`);
+
+        const audioBytes = await response.arrayBuffer();
+        const finished = await this.sounds.playVoiceBytes(audioBytes, { volume: 0.6 });
+        if (finished) {
+          this.randomTimeout = setTimeout(() => this.playRandom(), 400);
+        }
+      } catch (error) {
+        console.error("Example voice playback failed", error);
+      }
+    });
   }
 
   play(name, options) {
@@ -169,6 +202,12 @@ export default class Askobot {
     }
 
     animation.play(options);
+  }
+
+  playRandom() {
+    const names = ["blink", "spin", "zoom"];
+    const name = names[Math.floor(Math.random() * names.length)];
+    this.play(name);
   }
 
   updateSpring() {

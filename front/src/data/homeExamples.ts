@@ -8,6 +8,7 @@ export interface HomeExample {
 
 export interface ChatExample extends HomeExample {
   label: string;
+  audio: string;
 }
 
 export const commandGroups: Record<string, CommandGroup> = {
@@ -28,31 +29,36 @@ export const commandGroups: Record<string, CommandGroup> = {
 export const chatExamples: ChatExample[] = [
   {
     label: "c'est quoi brann?",
+    audio: "/audio/voice/examples/brann.mp3",
     question: "!askowbot c'est quoi brann?",
     trace: "carte : Brann Bronzebeard · 1 correspondance",
     answer: "Brann Barbe-de-Bronze ? Un minion Tier 5 qui fait déclencher tes Cris de guerre deux fois ! 2/4, c'est pas ça la magie ?",
   },
   {
     label: "ça fait quoi le chrono ragnaros?",
+    audio: "/audio/voice/examples/chrono-ragnaros.mp3",
     question: "!askowbot ça fait quoi le chrono ragnaros?",
     trace: "carte : Timewarp Ragnaros · 1 correspondance",
     answer:
-      "Au début du combat, il inflige des dégâts égaux à son ATQ au serviteur adverse avec les PV les plus élevés. Simple, efficace, et bien sûr, révolutionnaire grâce à moi !",
+      "Au début du combat, il inflige des dégâts égaux à son attaque au serviteur adverse avec les PV les plus élevés. Simple, efficace, et bien sûr, révolutionnaire grâce à moi !",
   },
   {
     label: "il y a combien de neutre en t6?",
+    audio: "/audio/voice/examples/neutres-t6.mp3",
     question: "!askowbot il y a combien de neutre en t6?",
     trace: "tribu : neutre · tier : 6",
     answer: "Deux neutres en Tier 6, et je les connais par cœur grâce à mon cerveau surpuissant !",
   },
   {
     label: "De quelle couleur est Filou?",
+    audio: "/audio/voice/examples/filou.mp3",
     question: "!askowbot De quelle couleur est Filou?",
     trace: "mémoire : conversation récente",
     answer: "Filou est un chat blanc aux yeux bleus, mais son vrai talent c'est de voler les coeurs et les sauces tomate",
   },
   {
     label: "t'es là?",
+    audio: "/audio/voice/examples/t-es-la.mp3",
     question: "!askowbot t'es là?",
     trace: "taquinerie · sans données de jeu",
     answer: "Bien sûr que je suis là, je surveille tes bugs comme un aigle !",

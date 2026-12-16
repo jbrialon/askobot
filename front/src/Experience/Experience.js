@@ -88,6 +88,7 @@ export default class Experience {
 
   destroy() {
     this.sizes.off("resize");
+    this.sizes.off("mobilechange");
     this.time.off("tick");
 
     this.scene.traverse((child) => {

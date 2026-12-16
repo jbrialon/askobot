@@ -6,7 +6,7 @@
         <p class="preview__text">{{ example.question }}</p>
         <p class="preview__trace">↳ {{ example.trace }}</p>
       </div>
-      <div class="preview__card preview__card--bot">
+      <div class="preview__card preview__card--bot" @animationend.self="$emit('answer-shown')">
         <span class="preview__tag preview__tag--bot">Askobot</span>
         <p class="preview__text">{{ example.answer }}</p>
       </div>
@@ -26,6 +26,7 @@ export default defineComponent({
       required: true,
     },
   },
+  emits: ["answer-shown"],
 });
 </script>
 
@@ -39,7 +40,6 @@ export default defineComponent({
   flex-direction: column;
   align-items: flex-end;
   gap: 18px;
-  animation: preview-pop 0.25s ease-out;
 }
 
 .preview__card {
@@ -49,6 +49,7 @@ export default defineComponent({
   border-radius: 4px;
   background: #ffffff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+  animation: preview-pop 0.45s ease-out both;
 }
 
 .preview__card:first-child {
@@ -57,6 +58,7 @@ export default defineComponent({
 
 .preview__card--bot {
   border-left: 3px solid var(--home-accent);
+  animation-delay: 0.35s;
 }
 
 .preview__tag {
@@ -95,13 +97,14 @@ export default defineComponent({
 @keyframes preview-pop {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .preview__stack {
-    animation: none;
+  .preview__card {
+    animation-duration: 1ms;
+    animation-delay: 0s;
   }
 }
 </style>

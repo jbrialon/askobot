@@ -18,6 +18,7 @@ export interface AudioVoice {
 export interface ManagerEvents {
   "chat-history": [history: ChatEntry[]];
   "audio-voice": [voice: AudioVoice];
+  "example-voice": [audioUrl: string | null]; // null to stop talking
 }
 
 type ManagerEventName = keyof ManagerEvents;

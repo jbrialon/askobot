@@ -12,6 +12,7 @@ export default class Equalizer {
       barCount: 10,
       color: "#ad5836",
       emissiveIntensity: 4,
+      amplitude: 0.7,
     };
 
     this.setUniforms();
@@ -27,18 +28,22 @@ export default class Equalizer {
       barCount: uniform(this.options.barCount),
       color: uniform(new THREE.Color(this.options.color)),
       emissiveIntensity: uniform(this.options.emissiveIntensity),
+      amplitude: uniform(this.options.amplitude),
     };
   }
 
   setMaterial() {
-    const { level, barCount, color, emissiveIntensity } = this.uniforms;
+    const { level, barCount, color, emissiveIntensity, amplitude } = this.uniforms;
 
     // The middle bar is the tallest, the side bars shake with the voice
     const getBarHeight = Fn(([barIndex]) => {
       const normalizedIndex = barIndex.div(barCount.sub(1)).sub(0.5);
       const distanceFromCenter = float(1).sub(abs(normalizedIndex));
       const shake = abs(normalizedIndex).mul(sin(level.mul(90)));
-      const height = distanceFromCenter.sub(shake).mul(pow(level.mul(2), 0.2));
+      const height = distanceFromCenter
+        .sub(shake)
+        .mul(pow(level.mul(2), 0.2))
+        .mul(amplitude);
 
       return clamp(height, 0, 0.95);
     });
@@ -88,6 +93,9 @@ export default class Equalizer {
     });
     folder.addBinding(this.options, "emissiveIntensity", { label: "glow", min: 0, max: 10, step: 0.01 }).on("change", (event) => {
       this.uniforms.emissiveIntensity.value = event.value;
+    });
+    folder.addBinding(this.options, "amplitude", { min: 0, max: 1, step: 0.01 }).on("change", (event) => {
+      this.uniforms.amplitude.value = event.value;
     });
   }
 }

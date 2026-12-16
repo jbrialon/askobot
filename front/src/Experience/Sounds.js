@@ -78,8 +78,9 @@ export default class Sounds {
 
     return new Promise((resolve) => {
       source.addEventListener("ended", () => {
-        if (this.voice === source) this.voice = null;
-        resolve();
+        const finished = this.voice === source;
+        if (finished) this.voice = null;
+        resolve(finished);
       });
     });
   }

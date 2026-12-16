@@ -82,7 +82,7 @@
     </section>
 
     <aside class="home__talk">
-      <HomePreview v-if="selectedExample" :example="selectedExample" />
+      <HomePreview v-if="selectedExample" :example="selectedExample" @answer-shown="speakSelectedExample" />
     </aside>
 
     <!-- <HomeChatInput class="home__chat" /> -->
@@ -93,8 +93,9 @@
 import { defineComponent } from "vue";
 import HomePreview from "@/components/home/HomePreview.vue";
 import HomeChatInput from "@/components/home/HomeChatInput.vue";
-import { chatExamples, commandExamples, commandGroups, type CommandGroup, type HomeExample } from "@/data/homeExamples";
+import { chatExamples, commandExamples, commandGroups, type ChatExample, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
+import manager from "@/services/manager";
 
 type Status = "loading" | "ready" | "error";
 
@@ -110,7 +111,7 @@ export default defineComponent({
       commands: [] as ChatCommand[],
       chatExamples: chatExamples,
       commandExamples: commandExamples,
-      selectedExample: null as HomeExample | null,
+      selectedExample: null as HomeExample | ChatExample | null,
     };
   },
   computed: {
@@ -127,6 +128,12 @@ export default defineComponent({
       }
 
       return groups;
+    },
+  },
+  watch: {
+    // We play the audio then the bubble animation is over
+    selectedExample(): void {
+      manager.trigger("example-voice", null);
     },
   },
   async mounted(): Promise<void> {
@@ -150,6 +157,12 @@ export default defineComponent({
     // Compared by question because Vue wraps the stored object in a proxy
     isSelected(example: HomeExample | undefined): boolean {
       return example !== undefined && this.selectedExample !== null && example.question === this.selectedExample.question;
+    },
+    speakSelectedExample(): void {
+      const example = this.selectedExample;
+      if (example && "audio" in example) {
+        manager.trigger("example-voice", example.audio);
+      }
     },
     selectCommand(name: string): void {
       const example = name === "askowbot" ? chatExamples[0] : commandExamples[name];
@@ -363,8 +376,6 @@ export default defineComponent({
 
   .home__talk,
   .home__chat,
-  .home__hint,
-  .home__examples,
   .home__legend-click {
     display: none;
   }

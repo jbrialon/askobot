@@ -12,6 +12,8 @@ export default class Sizes extends EventEmitter {
     this.resize = this.resize.bind(this);
     window.addEventListener("resize", this.resize);
 
+    this.setMobile();
+
     this.adjustViewportHeight();
     this.resize();
   }
@@ -28,6 +30,17 @@ export default class Sizes extends EventEmitter {
     this.pixelRatio = Math.min(window.devicePixelRatio, 2);
 
     this.trigger("resize");
+  }
+
+  // Same breakpoint as the CSS
+  setMobile() {
+    this.mobileQuery = window.matchMedia("(max-width: 767px)");
+    this.isMobile = this.mobileQuery.matches;
+
+    this.mobileQuery.addEventListener("change", (event) => {
+      this.isMobile = event.matches;
+      this.trigger("mobilechange");
+    });
   }
 
   adjustViewportHeight() {
