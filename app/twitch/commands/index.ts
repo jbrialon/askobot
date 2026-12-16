@@ -9,6 +9,7 @@ import { spellCommand } from "./spell.ts";
 import { timewarpCommand } from "./timewarp.ts";
 import { anomalyCommand } from "./anomaly.ts";
 import { arenaRankCommand } from "./arena-rank.ts";
+import { patchCommand } from "./patch.ts";
 
 export const commands = [
   bgRankCommand,
@@ -22,4 +23,5 @@ export const commands = [
   timewarpCommand,
   anomalyCommand,
   arenaRankCommand,
+  patchCommand,
 ];

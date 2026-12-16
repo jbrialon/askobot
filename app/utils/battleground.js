@@ -35,6 +35,7 @@ let cardStore = {
   modifiedTime: 0,
   cards: [],
   cardsById: new Map(),
+  latestPatch: null,
 };
 
 /**
@@ -63,9 +64,28 @@ const loadCardData = () => {
     modifiedTime,
     cards: fileContent.cards,
     cardsById,
+    latestPatch: fileContent.latestPatch ?? null,
   };
 
   return cardStore;
+};
+
+/**
+ * Returns the latest patch with the patch notes link in the wanted language
+ * @param {string} [locale="fr"] - hsbg.cards locale (fr, en, de...), falls back to the English link
+ */
+export const getLatestPatch = (locale = "fr") => {
+  const latestPatch = loadCardData().latestPatch;
+  if (!latestPatch) return null;
+
+  const localeLink = latestPatch.links?.find((link) => link.locale === locale);
+
+  return {
+    version: latestPatch.version,
+    season: latestPatch.season,
+    publishedAt: latestPatch.publishedAt,
+    url: localeLink?.url ?? latestPatch.url,
+  };
 };
 
 export const getCardById = (cardId) => {

@@ -39,6 +39,11 @@ const runImport = async (attempt = 1) => {
         .setColor(0x57f287)
         .setTimestamp();
 
+      const frenchLink = result.latestPatch?.links.find((link) => link.locale === "fr");
+      if (frenchLink) {
+        embed.setURL(frenchLink.url).addFields({ name: "Patch notes", value: frenchLink.url, inline: false });
+      }
+
       await discordBot.log(embed);
     }
   } catch (error) {

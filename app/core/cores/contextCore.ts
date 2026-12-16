@@ -59,7 +59,8 @@ export class ContextCore {
 - !trinket — Get information about a Hearthstone trinket
 - !spell — Get information about a Hearthstone spell
 - !anomaly — Get information about a Hearthstone anomaly
-- !timewarp (!warp, !chrono, !chronodistordu) — Get information about a Hearthstone timewarped card`;
+- !timewarp (!warp, !chrono, !chronodistordu) — Get information about a Hearthstone timewarped card
+- !patch (!patchnotes, !maj) — Get the link to the latest Battlegrounds patch notes`;
     }
 
     return `## Available Commands\n- /askobot — Ask you any question directly in Discord`;
