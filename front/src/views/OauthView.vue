@@ -1,52 +1,73 @@
 <template>
-  <main class="page page--centered circuit-background">
-    <div class="panel">
-      <h3>Permissions demandées</h3>
+  <main class="page grey-background">
+    <section class="box">
+      <p class="label">Permissions demandées</p>
+      <h1 class="title oauth__title">Ajouter Askobot à ta chaîne</h1>
+
       <ul class="oauth__list">
-        <li v-for="scope in scopes" :key="scope.name" class="oauth__item"><strong>{{ scope.name }}</strong> - {{ scope.description }}</li>
+        <li v-for="scope in scopes" :key="scope.name" class="oauth__row">
+          <div>
+            <strong class="oauth__permission">{{ scope.label }}</strong>
+            <code class="oauth__scope">{{ scope.name }}</code>
+          </div>
+          <p class="oauth__reason">{{ scope.reason }}</p>
+        </li>
       </ul>
-      <p>
-        Ces autorisations permettent à Askobot de s'intégrer aux fonctionnalités interactives de Twitch - suivre les abonnés, les
-        abonnements, les points de chaîne, les bits/cheers, les hype trains et les raids.
-      </p>
-      <button class="oauth__button" @click="connectToTwitch">Connecter Askobot à mon compte Twitch</button>
-    </div>
+
+      <button type="button" class="button" @click="connectToTwitch">Connecter avec Twitch</button>
+    </section>
+
+    <aside class="talk">
+      <ChatBubble name="Askobot" bot>
+        Il me faut quelques permissions. Promis, la seule chose que je modifie, ce sont les demandes de points de chaîne.
+      </ChatBubble>
+    </aside>
   </main>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import ChatBubble from "@/components/ui/ChatBubble.vue";
 import { createNonce } from "@/utils/oauth";
 
 const TWITCH_SCOPES = [
   {
     name: "moderator:read:followers",
-    description: "Lire les informations des abonnés (nécessite les privilèges de modérateur)",
+    label: "Voir qui suit ta chaîne",
+    reason: "Pour réagir quand quelqu'un te follow.",
   },
   {
     name: "channel:read:subscriptions",
-    description: "Lire les données d'abonnement (qui s'est abonné, niveaux d'abonnement)",
+    label: "Voir les abonnements",
+    reason: "Pour remercier les subs, avec leur niveau.",
   },
   {
     name: "channel:read:redemptions",
-    description: "Lire les récompenses de points de chaîne",
+    label: "Voir les points de chaîne échangés",
+    reason: "Pour réagir aux récompenses de ta chaîne.",
   },
   {
     name: "channel:manage:redemptions",
-    description: "Gérer les récompenses de points de chaîne (approuver/rejeter les demandes d'échange)",
+    label: "Gérer les demandes de points de chaîne",
+    reason: "Pour valider ou refuser les récompenses qui passent par Askobot.",
   },
   {
     name: "bits:read",
-    description: "Lire les informations de bits/cheers",
+    label: "Voir les bits",
+    reason: "Pour réagir aux bits et aux cheers.",
   },
   {
     name: "channel:read:hype_train",
-    description: "Lire les événements hype train",
+    label: "Voir les hype trains",
+    reason: "Pour suivre les hype trains en direct.",
   },
 ];
 
 export default defineComponent({
   name: "OauthView",
+  components: {
+    ChatBubble,
+  },
   data() {
     return {
       scopes: TWITCH_SCOPES,
@@ -71,28 +92,44 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.oauth__title {
+  margin: 4px 0 20px;
+}
+
 .oauth__list {
+  margin-bottom: 24px;
+  border-top: 1px solid var(--divider-color);
   list-style: none;
-  margin: 2rem 0;
 }
 
-.oauth__item {
-  margin-bottom: 1rem;
+.oauth__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+  padding: 8px;
+  border-bottom: 1px solid var(--divider-color);
+  line-height: 18px;
 }
 
-.oauth__button {
-  min-height: 52px;
-  margin-top: 2rem;
-  border: 1px solid var(--border-color);
-  border-radius: 5px;
-  background: rgb(255 255 255 / 0.1);
-  color: var(--text-color);
-  font-size: 1.2rem;
-  font-weight: 500;
-  transition: background 300ms linear;
+.oauth__permission {
+  display: block;
 }
 
-.oauth__button:hover {
-  background: rgb(255 255 255 / 0.05);
+.oauth__scope {
+  display: block;
+  color: var(--muted-color);
+  font-family: inherit;
+  font-size: 10.5px;
+}
+
+.oauth__reason {
+  color: #3a3a3d;
+}
+
+@media (max-width: 767px) {
+  .oauth__row {
+    grid-template-columns: 1fr;
+    row-gap: 4px;
+  }
 }
 </style>

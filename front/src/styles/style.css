@@ -3,6 +3,9 @@
 @import "./variables/z-index.css";
 @import "./transitions.css";
 @import "./helpers.css";
+@import "./box.css";
+@import "./typography.css";
+@import "./button.css";
 
 *,
 *::before,

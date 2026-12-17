@@ -12,4 +12,9 @@
   --glitch-cyan-color: #1bc7fb;
   --ink-color: #1d1d1f;
   --orange-color: #e8643c;
+  --orange-dark-color: #d4552f;
+  --label-color: #0a78a6;
+  --muted-color: #737377;
+  --muted-dark-color: #5c5c60;
+  --divider-color: rgb(0 0 0 / 0.07);
 }

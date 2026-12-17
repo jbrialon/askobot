@@ -1,0 +1,40 @@
+.box {
+  position: fixed;
+  top: 40px;
+  left: 40px;
+  z-index: var(--z-ui);
+  width: 600px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 26px 30px;
+  border: 1px solid #ffffff;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(12px);
+  color: var(--ink-color);
+  font-family: var(--font-code);
+  font-size: 13px;
+}
+
+.talk {
+  position: fixed;
+  top: 50px;
+  right: 40px;
+  z-index: var(--z-ui);
+  width: 360px;
+}
+
+@media (max-width: 767px) {
+  .box {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+    max-height: 70dvh;
+    padding: 20px 18px;
+  }
+
+  .talk {
+    display: none;
+  }
+}
