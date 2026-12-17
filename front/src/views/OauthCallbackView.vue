@@ -1,5 +1,5 @@
 <template>
-  <main class="page grey-background">
+  <main>
     <section class="box">
       <p class="label" :class="{ 'callback__label--error': status === 'error' }">{{ label }}</p>
       <h1 class="title callback__title">{{ title }}</h1>

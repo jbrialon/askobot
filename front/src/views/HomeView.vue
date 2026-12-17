@@ -1,5 +1,5 @@
 <template>
-  <main class="page grey-background home">
+  <main class="home">
     <section class="home__box">
       <p v-if="status === 'loading'" class="home__status">Chargement des commandes...</p>
       <p v-else-if="status === 'error'" class="home__status home__status--error">Impossible de charger les commandes.</p>

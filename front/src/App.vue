@@ -1,9 +1,11 @@
 <template>
-  <RouterView v-slot="{ Component }">
-    <Transition name="lift" mode="out-in" @after-enter="onPageEntered">
-      <component :is="Component" />
-    </Transition>
-  </RouterView>
+  <div class="app" :class="{ 'grey-background': hasBackground }">
+    <RouterView v-slot="{ Component }">
+      <Transition name="lift" mode="out-in" @after-enter="onPageEntered">
+        <component :is="Component" />
+      </Transition>
+    </RouterView>
+  </div>
 </template>
 
 <script lang="ts">
@@ -12,6 +14,12 @@ import manager from "@/services/manager";
 
 export default defineComponent({
   name: "App",
+  computed: {
+    // Stays transparent until the first route is known, so OBS never flashes grey
+    hasBackground(): boolean {
+      return this.$route.matched.length > 0 && !this.$route.meta["transparent"];
+    },
+  },
   methods: {
     onPageEntered(): void {
       manager.trigger("page-entered", String(this.$route.name));
@@ -19,3 +27,9 @@ export default defineComponent({
   },
 });
 </script>
+
+<style scoped>
+.app {
+  min-height: 100dvh;
+}
+</style>

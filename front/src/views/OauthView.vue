@@ -1,5 +1,5 @@
 <template>
-  <main class="page grey-background">
+  <main>
     <section class="box">
       <p class="label">Permissions demandées</p>
       <h1 class="title oauth__title">Ajouter Askobot à ta chaîne</h1>
