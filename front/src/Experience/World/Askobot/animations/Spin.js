@@ -63,7 +63,7 @@ export default class Spin {
 
   setDebug(folder) {
     folder.addBinding(this.options, "wingRaiseDegrees", {
-      label: "Spin wings",
+      label: "wings",
       min: 0,
       max: 120,
       step: 1,

@@ -73,6 +73,7 @@ export default class Appear {
     this.timeline.addLabel("ready", 1.6).call(
       () => {
         // this.askobot.play("zoom");
+        this.askobot.play("antennas");
       },
       null,
       "ready",
@@ -81,19 +82,19 @@ export default class Appear {
 
   setDebug(folder) {
     folder.addBinding(this.options, "wingFlapDelay", {
-      label: "Appear flap delay",
+      label: "flap delay",
       min: 0,
       max: 1.5,
       step: 0.05,
     });
     folder.addBinding(this.options, "wingFlapDegrees", {
-      label: "Appear flap",
+      label: "flap",
       min: 0,
       max: 90,
       step: 1,
     });
     folder.addBinding(this.options, "wingFlapCount", {
-      label: "Appear flaps",
+      label: "flaps",
       min: 1,
       max: 6,
       step: 1,

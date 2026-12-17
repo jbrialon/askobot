@@ -60,7 +60,7 @@ export default class Sounds {
     return this.playVoiceBytes(bytes.buffer, options);
   }
 
-  async playVoiceBytes(audioBytes, { volume = 1 } = {}) {
+  async playVoiceBytes(audioBytes, { volume = 1, onStart } = {}) {
     this.stopVoice();
 
     const buffer = await this.context.decodeAudioData(audioBytes);
@@ -75,6 +75,7 @@ export default class Sounds {
     gain.connect(this.voiceFrequencyAnalyser);
     source.start();
     this.voice = source;
+    onStart?.();
 
     return new Promise((resolve) => {
       source.addEventListener("ended", () => {

@@ -3,8 +3,12 @@ import Experience from "../../Experience";
 import manager from "@/services/manager";
 import Equalizer from "./Equalizer";
 
+import Antennas from "./animations/Antennas";
 import Appear from "./animations/Appear";
 import Blink from "./animations/Blink";
+import Dance from "./animations/Dance";
+import Excited from "./animations/Excited";
+import Looping from "./animations/Looping";
 import Nod from "./animations/Nod";
 import Spin from "./animations/Spin";
 import Zoom from "./animations/Zoom";
@@ -118,11 +122,15 @@ export default class Askobot {
   // Saved the resting state of the part of the bot for later
   setRest() {
     this.rest = {
+      modelPositionX: this.model.position.x,
       modelPositionY: this.model.position.y,
+      modelPositionZ: this.model.position.z,
+      modelScale: this.model.scale.clone(),
       modelRotationX: this.model.rotation.x,
       modelRotationY: this.model.rotation.y,
       lensRotationY: this.lens.body.rotation.y,
       lensPositionZ: this.lens.body.position.z,
+      antennasX: this.antennas.map((antenna) => antenna.rotation.x),
       antennasZ: this.antennas.map((antenna) => antenna.rotation.z),
       wingsZ: this.wings.map((wing) => wing.rotation.z),
     };
@@ -147,8 +155,12 @@ export default class Askobot {
 
   setAnimations() {
     this.animations = {
+      antennas: new Antennas(this),
       appear: new Appear(this),
       blink: new Blink(this),
+      dance: new Dance(this),
+      excited: new Excited(this),
+      looping: new Looping(this),
       spin: new Spin(this),
       zoom: new Zoom(this),
     };
@@ -158,16 +170,25 @@ export default class Askobot {
   }
 
   setVoice() {
-    manager.on("audio-voice", (voice) => {
+    manager.on("audio-voice", async (voice) => {
       // No audio when the voice generation failed on the server
       if (!voice.audioBuffer) {
         this.sounds.play("error");
+        this.play("blink");
         return;
       }
 
-      this.sounds.playVoice(voice.audioBuffer).catch((error) => {
+      try {
+        const finished = await this.sounds.playVoice(voice.audioBuffer, {
+          onStart: () => this.playVoiceAnimation(voice.content.animation),
+        });
+        if (finished) {
+          this.play("blink");
+          this.play("antennas");
+        }
+      } catch (error) {
         console.error("Voice playback failed", error);
-      });
+      }
     });
 
     manager.on("example-voice", async (audioUrl) => {
@@ -203,8 +224,17 @@ export default class Askobot {
     animation.play(options);
   }
 
+  playVoiceAnimation(name) {
+    this.play("blink");
+
+    // Nod already moves the bot with the voice
+    if (name === "talk") return;
+
+    this.play(name);
+  }
+
   playRandom() {
-    const names = ["blink", "spin", "zoom"];
+    const names = ["blink", "spin", "zoom", "dance", "looping", "excited", "antennas"];
     const name = names[Math.floor(Math.random() * names.length)];
     this.play(name);
   }
@@ -275,10 +305,11 @@ export default class Askobot {
       });
 
       for (const [name, animation] of Object.entries(this.animations)) {
-        this.animationsFolder.addButton({ title: name }).on("click", () => {
+        const animationFolder = this.animationsFolder.addFolder({ title: name, expanded: false });
+        animationFolder.addButton({ title: "Play" }).on("click", () => {
           this.play(name);
         });
-        animation.setDebug?.(this.animationsFolder);
+        animation.setDebug?.(animationFolder);
       }
       this.nod.setDebug(this.debug.ui);
       this.equalizer.setDebug(this.debug.ui);

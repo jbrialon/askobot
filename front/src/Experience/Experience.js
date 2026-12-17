@@ -32,11 +32,7 @@ export default class Experience {
     this.targetElement = _options.targetElement || null;
 
     if (!this.targetElement || !this.canvas) {
-      console.warn(
-        `Missing properties:  ${
-          !this.targetElement ? "'targetElement' " : ""
-        } ${!this.canvas ? "'canvas'" : ""}`,
-      );
+      console.warn(`Missing properties:  ${!this.targetElement ? "'targetElement' " : ""} ${!this.canvas ? "'canvas'" : ""}`);
       return;
     }
 

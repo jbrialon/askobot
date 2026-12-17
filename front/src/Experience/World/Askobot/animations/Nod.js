@@ -23,8 +23,11 @@ export default class Nod {
     const { model, rest } = this.askobot;
     const { amplitude, speed, smoothing } = this.options;
 
-    const target = rest.modelRotationX + Math.sin(elapsedSeconds * speed) * amplitude * level;
-    model.rotation.x = THREE.MathUtils.lerp(model.rotation.x, target, smoothing);
+    // if the body is already animated (looping, spin, dance)
+    if (!gsap.isTweening(model.rotation)) {
+      const target = rest.modelRotationX + Math.sin(elapsedSeconds * speed) * amplitude * level;
+      model.rotation.x = THREE.MathUtils.lerp(model.rotation.x, target, smoothing);
+    }
 
     this.updateWings(level);
     this.updateLeds(level);
