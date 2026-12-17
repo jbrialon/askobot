@@ -34,6 +34,11 @@ import { createNonce } from "@/utils/oauth";
 
 const TWITCH_SCOPES = [
   {
+    name: "channel:bot",
+    label: "Parler comme bot dans ton chat",
+    reason: "Pour que tes viewers voient le badge bot à côté de mes messages.",
+  },
+  {
     name: "moderator:read:followers",
     label: "Voir qui suit ta chaîne",
     reason: "Pour réagir quand quelqu'un te follow.",

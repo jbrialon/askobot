@@ -1,4 +1,5 @@
-import { staticAuthProvider } from "./auth-clients.ts";
+import { apiClient, staticAuthProvider } from "./auth-clients.ts";
+import { ChatMessageDroppedError } from "@twurple/api";
 import { ChatClient, ChatMessage, parseChatMessage } from "@twurple/chat";
 import { EventEmitter } from "events";
 
@@ -12,12 +13,14 @@ class ChatBot extends EventEmitter {
   private channels: string[];
   private chatClient: ChatClient;
   private botName: string;
+  private botId: string;
   private lastCommandTime: Record<string, Record<string, number>>;
 
   constructor() {
     super();
     this.config = config;
     this.botName = process.env["TWITCH_BOT_USERNAME"] as string;
+    this.botId = process.env["TWITCH_BOT_ID"] as string;
     this.lastCommandTime = {};
     this.channels = this.config.channels.map((channel) => channel.twitchChannel);
 
@@ -65,7 +68,7 @@ class ChatBot extends EventEmitter {
       return;
     }
 
-    // Emit user message for chat history (Front-End chat.jsx)
+    // Emit user message for chat history (Front-End OverlayChat.vue)
     this.emit("chat", {
       channel,
       user: {
@@ -135,8 +138,8 @@ class ChatBot extends EventEmitter {
     if (!this.isChannelJoined(channel)) return;
 
     const message = `${response.emoji || ""} ${response.message} ${response.emoji || ""}`;
-    this.chatClient.say(channel, message);
-    // Emit bot response for chat history (Front-End chat.jsx)
+    this.sendMessage(channel, message);
+    // Emit bot response for chat history (Front-End OverlayChat.vue)
     this.emit("chat", {
       channel,
       user: {
@@ -147,6 +150,32 @@ class ChatBot extends EventEmitter {
       message: parseChatMessage(response.message, new Map()),
       timestamp: Date.now(),
     });
+  }
+
+  // Sending through the API with the app token is what gives the "Chat Bot" badge and without having to give the bot the "Mod" permissions
+  private async sendMessage(channel: string, message: string) {
+    const channelConfig = this.config.channels.find((entry) => entry.twitchChannel === channel);
+
+    if (this.botId && channelConfig?.twitchId) {
+      try {
+        await apiClient.chat.sendChatMessageAsApp(this.botId, channelConfig.twitchId, message);
+        return;
+      } catch (error) {
+        // Twitch refused the message itself (AutoMod, slow mode…) so sending it would probably be refused on IRC too
+        if (error instanceof ChatMessageDroppedError) {
+          console.warn(`[ChatBot] Message dropped in ${channel}: ${error.message}`);
+          return;
+        }
+        console.warn(`[ChatBot] API send failed in ${channel}, falling back to IRC:`, error instanceof Error ? error.message : error);
+      }
+    }
+
+    // No badge here, but the bot keeps talking on channels that haven't allowed channel:bot yet, but it should be Mod
+    try {
+      await this.chatClient.say(channel, message);
+    } catch (error) {
+      console.error(`[ChatBot] IRC send failed in ${channel}:`, error);
+    }
   }
 
   public addChannel(channel: string) {
