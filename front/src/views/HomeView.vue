@@ -37,7 +37,7 @@
           </div>
 
           <!-- Temporary -->
-          <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
+          <!-- <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink> -->
         </div>
 
         <div class="home__column">
