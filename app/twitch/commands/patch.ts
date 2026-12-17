@@ -17,7 +17,6 @@ export const patchCommand: CommandHandler = {
         message: "Aucune information sur le dernier patch pour le moment 🤔",
         emotion: "",
         animation: "",
-        emoji: "🤖",
       };
     }
 
@@ -32,7 +31,6 @@ export const patchCommand: CommandHandler = {
       message: `Patch ${latestPatch.version} (${season}, sorti le ${publishedDate}) : ${latestPatch.url}`,
       emotion: "",
       animation: "",
-      emoji: "🤖",
     };
   },
 };

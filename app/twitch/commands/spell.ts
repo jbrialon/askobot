@@ -21,7 +21,6 @@ export const spellCommand: CommandHandler = {
           message: "Aucun sort trouvé portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -29,7 +28,6 @@ export const spellCommand: CommandHandler = {
         message: `${spellData.name.fr} - T${spellData.tier}: ${cleanText(spellData.text)}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!spell] ${spellData.name.fr} (T${spellData.tier})`,
       };
     } catch (error) {

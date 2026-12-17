@@ -21,7 +21,6 @@ export const heroCommand: CommandHandler = {
           message: "Aucun hero trouvé portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -32,7 +31,6 @@ export const heroCommand: CommandHandler = {
         message: `${heroData.name.fr}: ${heroPowerText}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!hero] ${heroData.name.fr}`,
       };
     } catch (error) {

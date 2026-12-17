@@ -137,7 +137,7 @@ class ChatBot extends EventEmitter {
   public say(channel: string, response: { message: string; emoji?: string }) {
     if (!this.isChannelJoined(channel)) return;
 
-    const message = `${response.emoji || ""} ${response.message} ${response.emoji || ""}`;
+    const message = response.emoji ? `${response.emoji} ${response.message} ${response.emoji}` : response.message;
     this.sendMessage(channel, message);
     // Emit bot response for chat history (Front-End OverlayChat.vue)
     this.emit("chat", {

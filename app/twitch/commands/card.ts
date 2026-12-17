@@ -21,7 +21,6 @@ export const cardCommand: CommandHandler = {
           message: "Aucune carte trouvée portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -29,7 +28,6 @@ export const cardCommand: CommandHandler = {
         message: `${cardData.name.fr} - T${cardData.tier}: ${cleanText(cardData.text)}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!card] ${cardData.name.fr} (T${cardData.tier})`,
       };
     } catch (error) {

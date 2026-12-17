@@ -22,10 +22,7 @@ class Askobot extends EventEmitter {
         saveToMemory,
       });
 
-      return {
-        ...response,
-        emoji: "🤖",
-      };
+      return response;
     } catch (error) {
       console.error("Error in askobot:", error);
       const fallbackMessage = "<Error.01.beep.boop>";

@@ -21,7 +21,6 @@ export const timewarpCommand: CommandHandler = {
           message: "Aucune carte chronodistordue trouvé portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -31,7 +30,6 @@ export const timewarpCommand: CommandHandler = {
         message: `${cardData.name.fr} - ${tierLabel}: ${cleanText(cardData.text) || "Aucune description disponible"}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!timewarp] ${cardData.name.fr} (${tierLabel})`,
       };
     } catch (error) {

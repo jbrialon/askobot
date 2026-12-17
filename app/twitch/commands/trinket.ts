@@ -21,7 +21,6 @@ export const trinketCommand: CommandHandler = {
           message: "Aucun trinket trouvé portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -29,7 +28,6 @@ export const trinketCommand: CommandHandler = {
         message: `${trinketData.name.fr}: ${cleanText(trinketData.text)}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!trinket] ${trinketData.name.fr}`,
       };
     } catch (error) {

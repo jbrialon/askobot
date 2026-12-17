@@ -23,7 +23,6 @@ export const buddyCommand: CommandHandler = {
           message: "Aucune information trouvée pour le buddy 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -31,7 +30,6 @@ export const buddyCommand: CommandHandler = {
         message: `${companion.name.fr} - T${companion.tier}: ${cleanText(companion.text)}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!buddy] ${companion.name.fr} (T${companion.tier})`,
       };
     } catch (error) {

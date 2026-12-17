@@ -21,7 +21,6 @@ export const anomalyCommand: CommandHandler = {
           message: "Aucune anomalie trouvée portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -29,7 +28,6 @@ export const anomalyCommand: CommandHandler = {
         message: `${anomalyData.name.fr}: ${cleanText(anomalyData.text)}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!anomaly] ${anomalyData.name.fr}`,
       };
     } catch (error) {

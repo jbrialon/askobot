@@ -21,7 +21,6 @@ export const questCommand: CommandHandler = {
           message: "Aucune quête trouvée portant ce nom 🤔",
           emotion: "",
           animation: "",
-          emoji: "🤖",
         };
       }
 
@@ -29,7 +28,6 @@ export const questCommand: CommandHandler = {
         message: `${questData.name.fr}: ${cleanText(questData.text)}`,
         emotion: "",
         animation: "",
-        emoji: "🤖",
         memoryNote: `[!quest] ${questData.name.fr}`,
       };
     } catch (error) {
