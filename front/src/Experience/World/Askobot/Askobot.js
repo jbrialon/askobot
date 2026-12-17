@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import Experience from "../../Experience";
 import manager from "@/services/manager";
 import Equalizer from "./Equalizer";
+import VoiceQueue from "./VoiceQueue";
 
 import Antennas from "./animations/Antennas";
 import Appear from "./animations/Appear";
@@ -170,25 +171,10 @@ export default class Askobot {
   }
 
   setVoice() {
-    manager.on("audio-voice", async (voice) => {
-      // No audio when the voice generation failed on the server
-      if (!voice.audioBuffer) {
-        this.sounds.play("error");
-        this.play("blink");
-        return;
-      }
+    this.voiceQueue = new VoiceQueue((voice) => this.speak(voice));
 
-      try {
-        const finished = await this.sounds.playVoice(voice.audioBuffer, {
-          onStart: () => this.playVoiceAnimation(voice.content.animation),
-        });
-        if (finished) {
-          this.play("blink");
-          this.play("antennas");
-        }
-      } catch (error) {
-        console.error("Voice playback failed", error);
-      }
+    manager.on("audio-voice", (voice) => {
+      this.voiceQueue.add(voice);
     });
 
     manager.on("example-voice", async (audioUrl) => {
@@ -222,6 +208,27 @@ export default class Askobot {
     }
 
     animation.play(options);
+  }
+
+  async speak(voice) {
+    // No audio when the voice generation failed on the server
+    if (!voice.audioBuffer) {
+      this.sounds.play("error");
+      this.play("blink");
+      return;
+    }
+
+    try {
+      const finished = await this.sounds.playVoice(voice.audioBuffer, {
+        onStart: () => this.playVoiceAnimation(voice.content.animation),
+      });
+      if (finished) {
+        this.play("blink");
+        this.play("antennas");
+      }
+    } catch (error) {
+      console.error("Voice playback failed", error);
+    }
   }
 
   playVoiceAnimation(name) {
