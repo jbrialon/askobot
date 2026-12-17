@@ -241,7 +241,7 @@ export default class Askobot {
   }
 
   playRandom() {
-    const names = ["blink", "spin", "zoom", "dance", "looping", "excited", "antennas"];
+    const names = ["blink", "spin", "zoom", "looping", "excited", "antennas"];
     const name = names[Math.floor(Math.random() * names.length)];
     this.play(name);
   }

@@ -18,8 +18,8 @@
     </section>
 
     <aside class="talk">
-      <ChatBubble name="Askobot" bot>
-        Il me faut quelques permissions. Promis, la seule chose que je modifie, ce sont les demandes de points de chaîne.
+      <ChatBubble v-if="pageEntered" class="pop oauth__bubble" name="Askobot" bot @animationend.self="speak">
+        {{ voice.text }}
       </ChatBubble>
     </aside>
   </main>
@@ -28,6 +28,8 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import ChatBubble from "@/components/ui/ChatBubble.vue";
+import { pageVoices } from "@/data/pageVoices";
+import manager from "@/services/manager";
 import { createNonce } from "@/utils/oauth";
 
 const TWITCH_SCOPES = [
@@ -71,9 +73,32 @@ export default defineComponent({
   data() {
     return {
       scopes: TWITCH_SCOPES,
+      voice: pageVoices.oauth,
+      pageEntered: false,
     };
   },
+  mounted(): void {
+    manager.on("page-entered", this.onPageEntered);
+  },
+  unmounted(): void {
+    manager.off("page-entered", this.onPageEntered);
+    manager.trigger("example-voice", null);
+  },
   methods: {
+    onPageEntered(routeName: string): void {
+      if (routeName !== "oauth") {
+        return;
+      }
+      this.pageEntered = true;
+
+      // No bubble on mobile, so the voice starts right away
+      if (manager.isMobile) {
+        this.speak();
+      }
+    },
+    speak(): void {
+      manager.trigger("example-voice", this.voice.audio);
+    },
     connectToTwitch() {
       const state = createNonce();
       window.sessionStorage.setItem("oauth-state", state);
@@ -124,6 +149,10 @@ export default defineComponent({
 
 .oauth__reason {
   color: #3a3a3d;
+}
+
+.oauth__bubble {
+  animation-delay: 0.35s;
 }
 
 @media (max-width: 767px) {

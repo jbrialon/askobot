@@ -18,3 +18,41 @@
   transform: translateX(5%);
   opacity: 0;
 }
+
+.lift-enter-active,
+.lift-leave-active {
+  transition:
+    opacity 300ms ease-out,
+    transform 300ms ease-out;
+}
+
+.lift-enter-from,
+.lift-leave-to {
+  transform: translateY(-16px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift-enter-from,
+  .lift-leave-to {
+    transform: none;
+  }
+}
+
+.pop {
+  animation: pop 0.45s ease-out both;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+}

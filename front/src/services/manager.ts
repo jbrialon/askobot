@@ -21,6 +21,7 @@ export interface ManagerEvents {
   "example-voice": [audioUrl: string | null]; // null to stop talking
   "grid-visible": [visible: boolean];
   "mobile-change": [isMobile: boolean];
+  "page-entered": [routeName: string]; // the page transition is over
 }
 
 // Same breakpoint as the CSS

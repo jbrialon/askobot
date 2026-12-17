@@ -35,6 +35,9 @@
               </li>
             </ul>
           </div>
+
+          <!-- Temporary -->
+          <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
         </div>
 
         <div class="home__column">
@@ -239,6 +242,11 @@ export default defineComponent({
 .home__column > .home__legend {
   margin-top: auto;
   text-align: right;
+}
+
+.home__add {
+  align-self: flex-start;
+  margin-top: auto;
 }
 
 .home__chat {

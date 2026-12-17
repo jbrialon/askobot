@@ -11,25 +11,27 @@
         </li>
       </ol>
 
-      <div v-if="status === 'loading'" class="callback__loading">
-        <SnakeLoader />
-        {{ message }}
-      </div>
+      <Transition name="lift" mode="out-in" @after-enter="contentShown = true">
+        <div v-if="status === 'loading'" class="callback__loading">
+          <SnakeLoader />
+          {{ message }}
+        </div>
 
-      <template v-else-if="status === 'success'">
-        <p class="callback__text">Askobot est branché sur ta chaîne. Pour vérifier qu'il t'entend, tape dans ton chat :</p>
-        <code class="callback__code"><span class="callback__bang">!</span>askowbot salut, tu m'entends ?</code>
-        <RouterLink :to="{ name: 'home' }" class="button">Voir les commandes</RouterLink>
-      </template>
+        <div v-else-if="status === 'success'">
+          <p class="callback__text">Askobot est branché sur ta chaîne. Pour vérifier qu'il t'entend, tape dans ton chat :</p>
+          <code class="callback__code"><span class="callback__bang">!</span>askowbot salut, tu m'entends ?</code>
+          <RouterLink :to="{ name: 'home' }" class="button">Voir les commandes</RouterLink>
+        </div>
 
-      <template v-else>
-        <p class="callback__error">{{ message }}</p>
-        <RouterLink :to="{ name: 'oauth' }" class="button">Réessayer</RouterLink>
-      </template>
+        <div v-else>
+          <p class="callback__error">{{ message }}</p>
+          <RouterLink :to="{ name: 'oauth' }" class="button">Réessayer</RouterLink>
+        </div>
+      </Transition>
     </section>
 
-    <aside v-if="bubbleText" class="talk">
-      <ChatBubble name="Askobot" bot>{{ bubbleText }}</ChatBubble>
+    <aside class="talk">
+      <ChatBubble v-if="bubbleText && contentShown" class="pop callback__bubble" name="Askobot" bot>{{ bubbleText }}</ChatBubble>
     </aside>
   </main>
 </template>
@@ -54,6 +56,7 @@ export default defineComponent({
     return {
       status: "loading" as Status,
       message: "Authentification avec Twitch...",
+      contentShown: false,
     };
   },
   computed: {
@@ -147,6 +150,10 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.callback__bubble {
+  animation-delay: 0.35s;
+}
+
 .callback__label--error {
   color: #a8401c;
 }
