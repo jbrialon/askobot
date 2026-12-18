@@ -4,7 +4,7 @@ import responseCore from "./responseCore.ts";
 import { genericContext } from "../tapes/contextTape.ts";
 import { searchCards, searchCardsByTribe, getCompanion, getHeroPower } from "../../battlegrounds/cards.ts";
 import type { Card } from "../../battlegrounds/types.ts";
-import { cleanText, getFrenchOrdinal } from "../../utils/utils.js";
+import { cleanText, getFrenchOrdinal } from "../../utils/utils.ts";
 import { getPatchContent } from "../../battlegrounds/patch-store.ts";
 import { findMentionedPlayers } from "../../battlegrounds/leaderboard.ts";
 

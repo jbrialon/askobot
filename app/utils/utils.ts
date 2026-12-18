@@ -1,11 +1,11 @@
-// Function to add French ordinal suffixes
-const getFrenchOrdinal = (rank) => {
-  if (rank === 1) return `${rank}er`; // "1er" for 1st place
-  return `${rank}ème`; // "2ème", "3ème", etc. for other ranks
+// "1er" for first place, "2ème", "3ème"... for the others
+const getFrenchOrdinal = (rank: number): string => {
+  if (rank === 1) return `${rank}er`;
+  return `${rank}ème`;
 };
 
 // Removes <b> and <i> tags and turns line breaks into spaces, so card text fits on one chat line
-const cleanText = (text) => {
+const cleanText = (text: string | undefined): string => {
   if (!text) return "";
   return text
     .replace(/<\/?(b|i)>/g, "")

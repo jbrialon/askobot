@@ -2,7 +2,7 @@ import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchCardData, getHeroPower } from "../../battlegrounds/cards.ts";
 import { CARD_TYPES } from "../../battlegrounds/types.ts";
-import { cleanText } from "../../utils/utils.js";
+import { cleanText } from "../../utils/utils.ts";
 
 export const heroCommand: CommandHandler = {
   name: "hero",

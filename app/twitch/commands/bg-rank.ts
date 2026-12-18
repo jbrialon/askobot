@@ -2,7 +2,7 @@ import type { ChatMessage } from "@twurple/chat";
 import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchLeaderboardData } from "../../battlegrounds/leaderboard.ts";
 import { LEADERBOARD_TYPES } from "../../battlegrounds/types.ts";
-import { getFrenchOrdinal } from "../../utils/utils.js";
+import { getFrenchOrdinal } from "../../utils/utils.ts";
 import config from "../../../config.js";
 import askobot from "../../services/askobot.ts";
 

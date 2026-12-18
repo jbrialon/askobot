@@ -5,6 +5,7 @@ import { setStreamOnline, type ChannelData } from "../channel-data.ts";
 import discordBot from "../../discord/discord-bot.ts";
 import { EmbedBuilder } from "discord.js";
 import config from "../../../config.js";
+import { saveStartRank } from "../../battlegrounds/session-rank.ts";
 
 const EVENT_STREAM_ONLINE = "stream.online";
 
@@ -25,6 +26,14 @@ export async function handleStreamOnline(event: any) {
 
   // Update channel data with stream online status
   const channelData = await setStreamOnline(channel);
+  const channelConfig = config.channels.find((channelEntry) => channelEntry.twitchChannel === channel);
+
+  // Not awaited: the leaderboard search can be slow, the live message shouldn't wait for it
+  if (channelConfig?.battletag) {
+    saveStartRank(channel, channelConfig.battletag).catch((error) => {
+      console.error("[stream-online] Start rank lookup failed:", error);
+    });
+  }
 
   log.info({
     user: "EventSub",
@@ -47,8 +56,6 @@ export async function handleStreamOnline(event: any) {
   }
 
   // Send Discord notification with AskOS-generated message if configured for this channel
-  const channelConfig = config.channels.find((c) => c.twitchChannel === channel);
-
   if (channelConfig?.discordNotifications) {
     await sendDiscordNotification(channel, channelConfig.discordNotifications, channelData);
   }
