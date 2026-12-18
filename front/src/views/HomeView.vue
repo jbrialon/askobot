@@ -1,6 +1,12 @@
 <template>
   <main class="home">
     <section class="home__box">
+      <p class="home__intro">
+        Askobot est un bot Twitch et Discord qui discute avec ton chat et connaît les cartes Battlegrounds. Il sait aussi
+        <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un <strong>overlay OBS</strong> qui parle quand tes
+        viewers utilisent leurs points de chaîne.
+      </p>
+
       <p v-if="status === 'loading'" class="home__status">Chargement des commandes...</p>
       <p v-else-if="status === 'error'" class="home__status home__status--error">Impossible de charger les commandes.</p>
 
@@ -221,6 +227,19 @@ export default defineComponent({
   right: 40px;
   z-index: var(--z-ui);
   width: 360px;
+}
+
+.home__intro {
+  margin: 0 0 18px;
+  padding: 0 8px 14px;
+  border-bottom: 1px solid var(--home-divider);
+  color: #3a3a3d;
+  line-height: 19px;
+}
+
+.home__intro strong {
+  color: var(--home-ink);
+  font-weight: 700;
 }
 
 .home__status--error {
