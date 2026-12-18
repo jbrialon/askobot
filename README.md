@@ -24,9 +24,10 @@ askobot/
 │   │   ├── chat-bot.ts   # Modern @twurple-based bot
 │   │   ├── commands/     # Hearthstone BG commands
 │   │   └── events/       # EventSub handlers
+│   ├── battlegrounds/    # Battlegrounds data, fuzzy matching
 │   ├── database/         # PostgreSQL integration
 │   ├── discord/          # Discord webhook notifications
-│   ├── utils/            # Helper utilities (battleground data, fuzzy matching)
+│   ├── utils/            # Helper utilities
 │   └── tests/            # Test suites
 ├── .env                  # API keys and secrets
 └── package.json          # Scripts and dependencies
