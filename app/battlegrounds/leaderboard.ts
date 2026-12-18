@@ -1,3 +1,4 @@
+import Fuse from "fuse.js";
 import { MemoryCache } from "../classes/memory-cache.js";
 import { LEADERBOARD_TYPES } from "./types.ts";
 import type { LeaderboardPage, LeaderboardPlayer, LeaderboardType } from "./types.ts";
@@ -7,6 +8,22 @@ const PLAYERS_PER_PAGE = 25;
 const TOP_PAGES = 8;
 const CURRENT_BG_SEASON = 20;
 const cache = new MemoryCache();
+
+const TOP_PLAYERS_REFRESH = 5 * 60 * 1000;
+const MIN_WORD_LENGTH = 3;
+const MIN_FUZZY_LENGTH = 5;
+const MAX_FUZZY_LENGTH_GAP = 2;
+const FUZZY_THRESHOLD = 0.2;
+const MAX_MENTIONED_PLAYERS = 3;
+
+interface NamedPlayer {
+  name: string;
+  player: LeaderboardPlayer;
+}
+
+let topPlayersByName = new Map<string, LeaderboardPlayer>();
+let topPlayersFuse = new Fuse<NamedPlayer>([], { keys: ["name"], threshold: FUZZY_THRESHOLD });
+let topPlayersFetchedAt = 0;
 
 const buildPageUrl = (region: string, leaderboardType: LeaderboardType, page: number): string => {
   return `https://hearthstone.blizzard.com/en-us/api/community/leaderboardsData?region=${region}&leaderboardId=${leaderboardType}&seasonId=${CURRENT_BG_SEASON}&page=${page}`;
@@ -130,4 +147,70 @@ export const fetchLeaderboardData = async (
     console.error("Error fetching leaderboard data:", error);
     return null;
   }
+};
+
+// Tentative to make Twitch names match battletags
+const normalizePlayerName = (name: string): string => name.toLowerCase().replace(/(tv)?\d*$/, "");
+
+/**
+ * Keeps the EU solo top 200 in memory, refreshed at most every 5 minutes
+ * On failure, the previous list is kept and the refresh is retried 5 minutes later
+ */
+const refreshTopPlayers = async (): Promise<void> => {
+  if (Date.now() - topPlayersFetchedAt < TOP_PLAYERS_REFRESH) return;
+  topPlayersFetchedAt = Date.now();
+
+  try {
+    const pageRequests: Promise<LeaderboardPage>[] = [];
+    for (let page = 1; page <= TOP_PAGES; page++) {
+      pageRequests.push(fetchPage(buildPageUrl("EU", LEADERBOARD_TYPES.BATTLEGROUNDS, page)));
+    }
+    const pages = await Promise.all(pageRequests);
+
+    const namedPlayers: NamedPlayer[] = [];
+    for (const pageData of pages) {
+      for (const player of pageData.leaderboard?.rows ?? []) {
+        namedPlayers.push({ name: normalizePlayerName(player.accountid), player });
+      }
+    }
+
+    topPlayersByName = new Map(namedPlayers.map((namedPlayer) => [namedPlayer.name, namedPlayer.player]));
+    topPlayersFuse = new Fuse(namedPlayers, { keys: ["name"], threshold: FUZZY_THRESHOLD });
+  } catch (error) {
+    console.error("[Leaderboard] Top players refresh failed:", error);
+  }
+};
+
+const findPlayerByWord = (word: string): LeaderboardPlayer | null => {
+  const exactPlayer = topPlayersByName.get(word);
+  if (exactPlayer) return exactPlayer;
+
+  if (word.length < MIN_FUZZY_LENGTH) return null;
+
+  const bestMatch = topPlayersFuse.search(word)[0];
+  if (!bestMatch) return null;
+
+  const lengthGap = Math.abs(bestMatch.item.name.length - word.length);
+  return lengthGap <= MAX_FUZZY_LENGTH_GAP ? bestMatch.item.player : null;
+};
+
+/**
+ * Finds the EU solo top 200 players mentioned in a chat message
+ * @example findMentionedPlayers("Slyders est-il meilleur que mathraix ?") // [Slyders, Mathrais]
+ */
+export const findMentionedPlayers = async (message: string): Promise<LeaderboardPlayer[]> => {
+  await refreshTopPlayers();
+
+  const words = message
+    .split(/[^\p{L}\p{N}_]+/u)
+    .map(normalizePlayerName)
+    .filter((word) => word.length >= MIN_WORD_LENGTH);
+
+  const mentionedPlayers = new Set<LeaderboardPlayer>();
+  for (const word of words) {
+    const player = findPlayerByWord(word);
+    if (player) mentionedPlayers.add(player);
+  }
+
+  return Array.from(mentionedPlayers).slice(0, MAX_MENTIONED_PLAYERS);
 };

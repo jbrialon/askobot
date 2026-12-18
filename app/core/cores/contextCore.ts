@@ -4,8 +4,9 @@ import responseCore from "./responseCore.ts";
 import { genericContext } from "../tapes/contextTape.ts";
 import { searchCards, searchCardsByTribe, getCompanion, getHeroPower } from "../../battlegrounds/cards.ts";
 import type { Card } from "../../battlegrounds/types.ts";
-import { cleanText } from "../../utils/utils.js";
+import { cleanText, getFrenchOrdinal } from "../../utils/utils.js";
 import { getPatchContent } from "../../battlegrounds/patch-store.ts";
+import { findMentionedPlayers } from "../../battlegrounds/leaderboard.ts";
 
 import type { ChannelData } from "../../twitch/channel-data.ts";
 import type { ContextVars, ChannelConfig, BuildContextParams, IntentClassification } from "../types.ts";
@@ -177,6 +178,33 @@ export class ContextCore {
     }
   }
 
+  private async buildLeaderboardData(message: string): Promise<string> {
+    try {
+      const players = await findMentionedPlayers(message);
+      if (players.length === 0) return "";
+
+      const lines = players.map((player) => `- ${player.accountid}: ${getFrenchOrdinal(player.rank)}, ${player.rating} MMR`);
+
+      // Math is done here because LLMs are bad at it
+      const playersByRating = players.toSorted((first, second) => second.rating - first.rating);
+      for (let index = 1; index < playersByRating.length; index++) {
+        const above = playersByRating[index - 1];
+        const below = playersByRating[index];
+        if (above && below) {
+          lines.push(`- ${above.accountid} is ${above.rating - below.rating} MMR ahead of ${below.accountid}`);
+        }
+      }
+
+      const header =
+        "## Leaderboard Data (Battlegrounds EU solo top 200, live)\nOnly mention these ranks if the user is asking about these players. Never invent ranks or ratings.";
+      console.log(`${header}\n${lines.join("\n")}`);
+      return `${header}\n${lines.join("\n")}`;
+    } catch (error) {
+      console.error("[ContextCore] Leaderboard lookup failed:", error);
+      return "";
+    }
+  }
+
   private buildPatchNotes(): string {
     const content = getPatchContent();
     if (!content) return "";
@@ -218,6 +246,9 @@ export class ContextCore {
       }
     }
 
+    // Leaderboard Data - players from the top 200 mentioned by name (chat only)
+    const leaderboardData = params.type === "chat" ? await this.buildLeaderboardData(params.message || "") : "";
+
     // Patch Notes - gated by intent classification
     const patchNotes = intent?.needsPatchNotes ? this.buildPatchNotes() : "";
 
@@ -239,6 +270,7 @@ export class ContextCore {
       streamer,
       community,
       gameData,
+      leaderboardData,
       patchNotes,
       personality,
       customRules,

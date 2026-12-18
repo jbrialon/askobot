@@ -6,11 +6,36 @@ import { getFrenchOrdinal } from "../../utils/utils.js";
 import config from "../../../config.js";
 import askobot from "../../services/askobot.ts";
 
+const REGIONS = ["eu", "us", "na", "ap"];
+const RANK_WITH_REGION = /^(\d+)(eu|us|na|ap)$/i;
+
+/**
+ * Turns what people type into [player, region] for fetchLeaderboardData
+ * @example parseArguments(["eu"], "Slyders") // ["Slyders", "eu"]
+ * @example parseArguments(["3eu"], "Slyders") // ["3", "eu"]
+ */
+const parseArguments = (params: string[], defaultBattletag: string): string[] => {
+  const words: string[] = [];
+  for (const param of params) {
+    const rankWithRegion = param.match(RANK_WITH_REGION);
+    if (rankWithRegion?.[1] && rankWithRegion[2]) {
+      words.push(rankWithRegion[1], rankWithRegion[2]);
+    } else {
+      words.push(param);
+    }
+  }
+
+  const region = words.find((word) => REGIONS.includes(word.toLowerCase()));
+  const playerQuery = words.find((word) => !REGIONS.includes(word.toLowerCase())) ?? defaultBattletag;
+
+  return region ? [playerQuery, region] : [playerQuery];
+};
+
 export const bgRankCommand: CommandHandler = {
   name: "bgrank",
   aliases: ["bgrankduo", "bg", "bgduo"],
   description: "Classement Battlegrounds d'un joueur, en solo ou en duo (battletag du streamer par défaut)",
-  usage: "[battletag]",
+  usage: "[battletag ou rang] [eu|us|ap]",
   cooldown: 0.5,
   excludedChannels: ["lbineau"],
   execute: async (channel: string, user: string, params: string[], msg: ChatMessage): Promise<CommandResponse> => {
@@ -18,13 +43,15 @@ export const bgRankCommand: CommandHandler = {
     const isDuo = ["bgrankduo", "bgduo"].includes(typedCommand);
 
     try {
-      if (!params || params.length === 0) {
-        // Use the channel's battletag from config if no parameter provided
-        const channelConfig = config.channels.find((c) => c.twitchChannel === channel);
-        params[0] = channelConfig ? channelConfig.battletag : "";
-      }
+      // Use the channel's battletag from config if no parameter provided
+      const channelConfig = config.channels.find((channelEntry) => channelEntry.twitchChannel === channel);
+      const searchArguments = parseArguments(params ?? [], channelConfig?.battletag ?? "");
+      const playerQuery = searchArguments[0] ?? "";
 
-      const player = await fetchLeaderboardData(params, isDuo ? LEADERBOARD_TYPES.BATTLEGROUNDS_DUO : LEADERBOARD_TYPES.BATTLEGROUNDS);
+      const player = await fetchLeaderboardData(
+        searchArguments,
+        isDuo ? LEADERBOARD_TYPES.BATTLEGROUNDS_DUO : LEADERBOARD_TYPES.BATTLEGROUNDS,
+      );
 
       if (player) {
         const rankEmojis = {
@@ -50,12 +77,12 @@ export const bgRankCommand: CommandHandler = {
         const notFoundResponse: CommandResponse = await askobot.generateResponse(
           channel,
           msg.userInfo.displayName || user,
-          `invente un message comme quoi le joueur ${params[0]} n'a pas été trouvé dans le classement`,
+          `invente un message comme quoi le joueur ${playerQuery} n'a pas été trouvé dans le classement`,
           "twitch",
           { saveToMemory: false },
         );
 
-        notFoundResponse.memoryNote = `[!bgrank] ${params[0]} introuvable dans le classement${isDuo ? " duo" : ""}`;
+        notFoundResponse.memoryNote = `[!bgrank] ${playerQuery} introuvable dans le classement${isDuo ? " duo" : ""}`;
 
         return notFoundResponse;
       }

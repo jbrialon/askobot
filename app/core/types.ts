@@ -62,6 +62,8 @@ export interface ContextVars {
   personality: string;
   /** Game data from card lookup (Markdown formatted, empty if not relevant) */
   gameData: string;
+  /** Ranks of the top 200 players mentioned in the message (Markdown formatted, empty if none) */
+  leaderboardData: string;
   /** Patch notes content (Markdown formatted, empty if not relevant) */
   patchNotes: string;
   /** Custom rules based on context type (Markdown formatted, empty if not applicable) */

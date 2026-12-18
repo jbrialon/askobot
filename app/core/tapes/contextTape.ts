@@ -22,6 +22,7 @@
  * - ${streamer}: The main streamer/channel owner from KnowledgeCore
  * - ${community}: Filtered community members from KnowledgeCore
  * - ${gameData}: Card/hero info from Battlegrounds data (gated by IntentCore)
+ * - ${leaderboardData}: Ranks of the top 200 players mentioned in the message
  * - ${patchNotes}: Latest patch notes summary (gated by IntentCore)
  * - ${platformInfo}: Platform-specific information (Twitch channel info or empty)
  * - ${availableCommands}: Command list (gated by IntentCore, chat only)
@@ -66,6 +67,7 @@ Operating System: AskOS v0.2alpha
 \${streamer}
 \${community}
 \${gameData}
+\${leaderboardData}
 \${patchNotes}
 
 \${platformInfo}
