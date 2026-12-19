@@ -1,6 +1,6 @@
 import { log } from "../../log.ts";
 import askobot from "../../services/askobot.ts";
-import { channelHasOBS } from "../../classes/socket.js";
+import { channelHasOBS } from "../../classes/socket.ts";
 
 export async function handleChannelPointReward(event: {
   broadcaster_user_login: string;

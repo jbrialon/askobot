@@ -6,7 +6,7 @@ import http from "http";
 import { fileURLToPath } from "url";
 
 // Classes
-import Socket from "./app/classes/socket.js";
+import Socket from "./app/classes/socket.ts";
 import voice from "./app/classes/voice.ts";
 
 // Database
@@ -20,6 +20,7 @@ import { eventSubMiddleware } from "./app/twitch/eventsub-middleware.ts";
 import { cleanupEventSubSubscriptions } from "./app/twitch/eventsub-setup.ts";
 import chatBot from "./app/twitch/chat-bot.ts";
 import commandsRouter from "./app/twitch/commands-router.ts";
+import channelsRouter from "./app/twitch/channels-router.ts";
 
 // Discord
 import discordBot from "./app/discord/discord-bot.ts";
@@ -54,6 +55,9 @@ async function startServer() {
 
   // Route for the public list of chat commands
   app.use("/api/commands", commandsRouter);
+
+  // Route to check if an overlay channel exists
+  app.use("/api/channels", channelsRouter);
 
   // Route for consulting logged interactions
   app.use("/api/interactions", interactionsRouter);

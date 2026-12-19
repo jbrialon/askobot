@@ -1,5 +1,17 @@
-import { createRouter, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
 import HomeView from "@/views/HomeView.vue";
+
+async function checkChannel(to: RouteLocationNormalized) {
+  const channel = to.params["channel"];
+  if (typeof channel !== "string") return { name: "home" };
+
+  try {
+    const response = await fetch(`/api/channels/${encodeURIComponent(channel)}`);
+    return response.ok ? true : { name: "home" };
+  } catch {
+    return true;
+  }
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -29,6 +41,7 @@ const router = createRouter({
       name: "overlay",
       component: () => import("@/views/OverlayView.vue"),
       meta: { hideGrid: true, transparent: true },
+      beforeEnter: checkChannel,
     },
     {
       path: "/:pathMatch(.*)*",
