@@ -29,6 +29,9 @@ export default class Askobot {
       defaultPosition: new THREE.Vector3(1.45, -0.5, -0.5),
       mobilePosition: new THREE.Vector3(0, -1.2, -2.0),
       defaultRotation: new THREE.Euler(0.0, -0.5, 0.0),
+      // Closer to the camera than the robot, so it turns gently instead of showing its side
+      lookAtDepth: 2,
+      lookAtSpeed: 0.08,
       float: {
         speed: 5,
         rotationIntensity: 0.05,
@@ -117,12 +120,18 @@ export default class Askobot {
 
     this.floatGroup.add(this.model);
     this.group.add(this.floatGroup);
+    // this.group.add(new THREE.AxesHelper(0.5));
+
     this.scene.add(this.group);
   }
 
   // Saved the resting state of the part of the bot for later
   setRest() {
+    this.group.updateMatrixWorld(true);
+    const lensWorldPosition = this.lens.body.getWorldPosition(new THREE.Vector3());
+
     this.rest = {
+      lensOffset: this.group.worldToLocal(lensWorldPosition),
       modelPositionX: this.model.position.x,
       modelPositionY: this.model.position.y,
       modelPositionZ: this.model.position.z,
@@ -140,30 +149,46 @@ export default class Askobot {
   setMovement() {
     this.target = this.getDefaultPosition();
     this.group.position.copy(this.target);
+    this.lookAtTarget = this.getLookAtTarget();
+    this.defaultQuaternion = new THREE.Quaternion().setFromEuler(this.options.defaultRotation);
+    this.targetQuaternion = new THREE.Quaternion();
+    this.lookAtHelper = new THREE.Object3D();
+    this.eyesPosition = new THREE.Vector3();
 
     manager.on("mobile-change", () => {
-      this.target.copy(this.getDefaultPosition());
+      this.updateTargets();
     });
     manager.on("anchor-change", () => {
-      this.target.copy(this.getDefaultPosition());
+      this.updateTargets();
     });
     this.velocity = new THREE.Vector3();
 
     this.floatOffset = Math.random() * 10000;
   }
 
+  updateTargets() {
+    this.target.copy(this.getDefaultPosition());
+    this.lookAtTarget = this.getLookAtTarget();
+  }
+
   getDefaultPosition() {
+    const anchor = manager.anchors.position;
     if (manager.isMobile) return this.options.mobilePosition.clone();
-    if (manager.anchor) return this.getAnchorPosition(manager.anchor);
+    if (anchor) return this.getAnchorPoint(anchor, this.options.defaultPosition.z);
     return this.options.defaultPosition.clone();
   }
 
+  getLookAtTarget() {
+    const anchor = manager.anchors.lookAt;
+    if (manager.isMobile || !anchor) return null;
+    return this.getAnchorPoint(anchor, this.options.lookAtDepth);
+  }
+
   // Places the robot behind the HTML anchor, turns its screen position into a 3D position
-  getAnchorPosition(anchor) {
+  getAnchorPoint(anchor, depth) {
     const bounds = anchor.getBoundingClientRect();
     const screenX = bounds.left + bounds.width / 2;
     const screenY = bounds.top + bounds.height / 2;
-    const depth = this.options.defaultPosition.z;
     const camera = this.camera.instance;
     camera.updateMatrixWorld();
 
@@ -181,7 +206,7 @@ export default class Askobot {
   }
 
   resize() {
-    this.target.copy(this.getDefaultPosition());
+    this.updateTargets();
   }
 
   setAnimations() {
@@ -294,6 +319,22 @@ export default class Askobot {
     position.addScaledVector(this.velocity, frames);
   }
 
+  // we need to recalculate every frame because the robot keeps moving with the spring
+  updateLookAt() {
+    if (this.lookAtTarget) {
+      this.eyesPosition.copy(this.rest.lensOffset).applyQuaternion(this.group.quaternion).add(this.group.position);
+      this.lookAtHelper.position.copy(this.eyesPosition);
+      this.lookAtHelper.lookAt(this.lookAtTarget);
+      this.targetQuaternion.copy(this.lookAtHelper.quaternion);
+    } else {
+      this.targetQuaternion.copy(this.defaultQuaternion);
+    }
+
+    const frames = Math.min(this.time.delta, 50) / (1000 / 60);
+    const turnAmount = 1 - Math.pow(1 - this.options.lookAtSpeed, frames);
+    this.group.quaternion.slerp(this.targetQuaternion, turnAmount);
+  }
+
   // Drei's <Float>
   updateFloat() {
     const { speed, rotationIntensity, floatIntensity } = this.options.float;
@@ -318,38 +359,43 @@ export default class Askobot {
 
   // Shows the anchor as a dot that can be dragged
   setAnchorDebug(folder) {
-    const anchor = manager.anchor;
-    if (!anchor) return;
-
     const toViewport = (pixels, viewportSize) => `${((pixels / viewportSize) * 100).toFixed(1)}`;
-    const computedStyle = getComputedStyle(anchor);
+    const labels = { position: "Position", lookAt: "Look at" };
 
-    this.anchorDebug = {
-      visible: false,
-      right: `${toViewport(parseFloat(computedStyle.right), window.innerWidth)}vw`,
-      bottom: `${toViewport(parseFloat(computedStyle.bottom), window.innerHeight)}vh`,
-    };
+    this.anchorDebug = { visible: false };
 
-    folder.addBinding(this.anchorDebug, "visible", { label: "Show anchor" }).on("change", (event) => {
-      anchor.classList.toggle("is-debug", event.value);
-    });
-    folder.addBinding(this.anchorDebug, "right", { label: "Anchor right", readonly: true });
-    folder.addBinding(this.anchorDebug, "bottom", { label: "Anchor bottom", readonly: true });
-
-    anchor.addEventListener("pointerdown", (event) => {
-      anchor.setPointerCapture(event.pointerId);
+    folder.addBinding(this.anchorDebug, "visible", { label: "Show anchors" }).on("change", (event) => {
+      for (const anchor of Object.values(manager.anchors)) {
+        anchor?.classList.toggle("is-debug", event.value);
+      }
     });
 
-    anchor.addEventListener("pointermove", (event) => {
-      if (!anchor.hasPointerCapture(event.pointerId)) return;
+    for (const [name, anchor] of Object.entries(manager.anchors)) {
+      if (!anchor) continue;
 
-      this.anchorDebug.right = `${toViewport(window.innerWidth - event.clientX, window.innerWidth)}vw`;
-      this.anchorDebug.bottom = `${toViewport(window.innerHeight - event.clientY, window.innerHeight)}vh`;
-      anchor.style.right = this.anchorDebug.right;
-      anchor.style.bottom = this.anchorDebug.bottom;
+      const computedStyle = getComputedStyle(anchor);
+      const readout = {
+        right: `${toViewport(parseFloat(computedStyle.right), window.innerWidth)}vw`,
+        bottom: `${toViewport(parseFloat(computedStyle.bottom), window.innerHeight)}vh`,
+      };
+      folder.addBinding(readout, "right", { label: `${labels[name]} right`, readonly: true });
+      folder.addBinding(readout, "bottom", { label: `${labels[name]} bottom`, readonly: true });
 
-      this.target.copy(this.getDefaultPosition());
-    });
+      anchor.addEventListener("pointerdown", (event) => {
+        anchor.setPointerCapture(event.pointerId);
+      });
+
+      anchor.addEventListener("pointermove", (event) => {
+        if (!anchor.hasPointerCapture(event.pointerId)) return;
+
+        readout.right = `${toViewport(window.innerWidth - event.clientX, window.innerWidth)}vw`;
+        readout.bottom = `${toViewport(window.innerHeight - event.clientY, window.innerHeight)}vh`;
+        anchor.style.right = readout.right;
+        anchor.style.bottom = readout.bottom;
+
+        this.updateTargets();
+      });
+    }
   }
 
   setDebug() {
@@ -415,6 +461,7 @@ export default class Askobot {
 
   update() {
     this.updateSpring();
+    this.updateLookAt();
     this.updateFloat();
     this.updateBatteries();
     this.nod.update();

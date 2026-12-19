@@ -22,8 +22,11 @@ export interface ManagerEvents {
   "grid-visible": [visible: boolean];
   "mobile-change": [isMobile: boolean];
   "page-entered": [routeName: string]; // the page transition is over
-  "anchor-change": [anchor: HTMLElement | null];
+  "anchor-change": [name: AnchorName, anchor: HTMLElement | null];
 }
+
+// position: where the robot floats, lookAt: where it faces
+export type AnchorName = "position" | "lookAt";
 
 // Same breakpoint as the CSS
 const mobileQuery = window.matchMedia("(max-width: 767px)");
@@ -36,8 +39,11 @@ class Manager extends EventEmitter {
   socket: Socket | null = null;
   gridVisible = true;
   isMobile = mobileQuery.matches;
-  // HTML element the robot sits behind, null to use its default position
-  anchor: HTMLElement | null = null;
+  // HTML elements placing the robot on screen, null to use its default position and rotation
+  anchors: Record<AnchorName, HTMLElement | null> = {
+    position: null,
+    lookAt: null,
+  };
 
   constructor() {
     super();
@@ -52,9 +58,9 @@ class Manager extends EventEmitter {
     this.trigger("grid-visible", visible);
   }
 
-  setAnchor(anchor: HTMLElement | null): void {
-    this.anchor = anchor;
-    this.trigger("anchor-change", anchor);
+  setAnchor(name: AnchorName, anchor: HTMLElement | null): void {
+    this.anchors[name] = anchor;
+    this.trigger("anchor-change", name, anchor);
   }
 
   connect(channel: string): void {

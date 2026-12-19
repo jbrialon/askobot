@@ -28,7 +28,7 @@ export default defineComponent({
 }
 
 .chat-input__prompt {
-  color: var(--home-accent);
+  color: var(--orange-color);
   font-weight: 700;
 }
 
@@ -36,12 +36,12 @@ export default defineComponent({
   width: 7px;
   height: 14px;
   margin-left: -4px;
-  background: var(--home-accent);
+  background: var(--orange-color);
   animation: caret-blink 1s steps(1) infinite;
 }
 
 .chat-input__placeholder {
-  color: #737377;
+  color: var(--muted-color);
 }
 
 @keyframes caret-blink {

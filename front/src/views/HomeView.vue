@@ -190,17 +190,10 @@ export default defineComponent({
 
 <style scoped>
 .home {
-  --home-ink: var(--ink-color);
-  --home-muted: #737377;
-  --home-muted-dark: #5c5c60;
-  --home-accent: var(--orange-color);
-  --home-label: #0a78a6;
   --home-selected: rgb(232 100 60 / 0.12);
   --home-hover: rgb(232 100 60 / 0.07);
-  --home-divider: rgb(0 0 0 / 0.07);
-  --home-font-tag: var(--font-tag);
 
-  color: var(--home-ink);
+  color: var(--ink-color);
   font-family: var(--font-code);
   font-size: 13px;
 }
@@ -231,18 +224,18 @@ export default defineComponent({
 .home__intro {
   margin: 0 0 18px;
   padding: 0 8px 14px;
-  border-bottom: 1px solid var(--home-divider);
+  border-bottom: 1px solid var(--divider-color);
   color: #3a3a3d;
   line-height: 19px;
 }
 
 .home__intro strong {
-  color: var(--home-ink);
+  color: var(--ink-color);
   font-weight: 700;
 }
 
 .home__status--error {
-  color: var(--home-accent);
+  color: var(--orange-color);
 }
 
 .home__grid {
@@ -278,7 +271,7 @@ export default defineComponent({
 .home__label {
   margin-bottom: 6px;
   padding-left: 8px;
-  color: var(--home-label);
+  color: var(--label-color);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -306,7 +299,7 @@ export default defineComponent({
   width: 100%;
   padding: 5px 8px;
   border: 0;
-  border-bottom: 1px solid var(--home-divider);
+  border-bottom: 1px solid var(--divider-color);
   background: none;
   color: inherit;
   line-height: 18px;
@@ -327,13 +320,13 @@ export default defineComponent({
 }
 
 .home__description {
-  color: var(--home-muted);
+  color: var(--muted-color);
   font-size: 11.5px;
 }
 
 .home__aliases {
   margin-top: 2px;
-  color: var(--home-muted);
+  color: var(--muted-color);
   font-size: 10.5px;
   opacity: 0.8;
 }
@@ -341,7 +334,7 @@ export default defineComponent({
 .home__hint {
   margin: 10px 0 6px;
   padding-left: 8px;
-  color: var(--home-muted-dark);
+  color: var(--muted-dark-color);
 }
 
 .home__examples {
@@ -354,7 +347,7 @@ export default defineComponent({
 .home__example {
   width: 100%;
   padding: 4px 7px;
-  border: 1px solid var(--home-divider);
+  border: 1px solid var(--divider-color);
   border-radius: 4px;
   background: #f2f2f3;
   color: inherit;
@@ -367,19 +360,19 @@ export default defineComponent({
 }
 
 .home__example.is-selected {
-  border-color: var(--home-accent);
+  border-color: var(--orange-color);
 }
 
 .home__command:focus-visible,
 .home__example:focus-visible {
-  outline: 2px solid var(--home-accent);
+  outline: 2px solid var(--orange-color);
   outline-offset: 1px;
 }
 
 .home__legend {
   margin-top: 10px;
   padding-left: 8px;
-  color: var(--home-muted);
+  color: var(--muted-color);
   font-size: 11px;
 }
 
