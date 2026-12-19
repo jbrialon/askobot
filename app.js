@@ -12,6 +12,7 @@ import voice from "./app/classes/voice.ts";
 // Database
 import { setupDatabase } from "./app/database/index.ts";
 import interactionsRouter from "./app/database/interactions.ts";
+import channelStore from "./app/channels/channel-store.ts";
 
 // Twitch flow
 import { initChannelData } from "./app/twitch/channel-data.ts";
@@ -39,6 +40,9 @@ const projectRoot = __dirname.endsWith("dist") ? path.join(__dirname, "..") : __
 
 async function startServer() {
   await setupDatabase();
+  await channelStore.load();
+  channelStore.startAutoReload();
+  chatBot.start();
 
   // init express server
   const app = express();

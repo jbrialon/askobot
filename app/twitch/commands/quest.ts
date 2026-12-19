@@ -10,7 +10,7 @@ export const questCommand: CommandHandler = {
   description: "Décrit une quête ou une récompense Battlegrounds",
   usage: "<quête>",
   cooldown: 0,
-  excludedChannels: ["lbineau"],
+  category: "battlegrounds",
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {
     try {
       const questName = params.join(" ");

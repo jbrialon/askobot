@@ -3,7 +3,7 @@ import { getChannelData } from "../twitch/channel-data.ts";
 import { jsonrepair } from "jsonrepair";
 import { z } from "zod";
 
-import config from "../../config.js";
+import channelStore from "../channels/channel-store.ts";
 import type { GenerateResponseParams, AskOSResponse, ContextVars, reactToEventParams } from "./types.ts";
 import contextCore from "./cores/contextCore.ts";
 import responseCore from "./cores/responseCore.ts";
@@ -117,7 +117,7 @@ class AskOS {
   }
 
   private getChannelConfig(channel: string) {
-    const channelConfig = config.channels.find((c) => c.twitchChannel === channel);
+    const channelConfig = channelStore.findByLogin(channel);
     if (!channelConfig) {
       throw new Error(`Channel configuration not found for channel: ${channel}`);
     }

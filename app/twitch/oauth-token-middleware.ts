@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { getUserOauthTokens, persistUserTokens } from "./auth-clients.ts";
+import { getUserOauthTokens } from "./auth-clients.ts";
 import { getTokenInfo } from "@twurple/auth";
 import { setupEventSubSubscriptions } from "./eventsub-setup.ts";
 
@@ -25,12 +25,7 @@ export async function oAuthTokenMiddleWare(req: Request, res: Response, _next: N
       return;
     }
 
-    console.log(`Saving token for user_id ${tokenInfo.userId} in db`);
-    await persistUserTokens(tokenInfo.userId, {
-      access_token: tokens.accessToken,
-      refresh_token: tokens.refreshToken,
-      expires_in: tokens.expiresIn,
-    });
+    console.log(`Twitch user ${tokenInfo.userId} authorized Askobot`);
 
     // Setup EventSub subscriptions when we have a new authorized user
     try {

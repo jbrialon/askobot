@@ -1,3 +1,4 @@
+import { resolveEventChannel } from "../dev-channel.ts";
 import { log } from "../../log.ts";
 import askOS from "../../core/askOS.ts";
 import { getChannelData } from "../channel-data.ts";
@@ -5,7 +6,7 @@ import chatBot from "../chat-bot.ts";
 
 export async function handleChannelRaid(event: any) {
   const broadcasterLogin = event.to_broadcaster_user_login?.toLowerCase() || event.to_broadcaster_user_name?.toLowerCase();
-  const channel = broadcasterLogin === "testbroadcaster" ? "askowbol" : broadcasterLogin;
+  const channel = resolveEventChannel(broadcasterLogin);
 
   const from = event?.from_broadcaster_user_name;
   const viewers = event?.viewers || 0;

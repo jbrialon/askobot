@@ -1,10 +1,11 @@
+import { resolveEventChannel } from "../dev-channel.ts";
 import { log } from "../../log.ts";
 import askOS from "../../core/askOS.ts";
 import chatBot from "../chat-bot.ts";
 import { setStreamOnline, type ChannelData } from "../channel-data.ts";
 import discordBot from "../../discord/discord-bot.ts";
 import { EmbedBuilder } from "discord.js";
-import config from "../../../config.js";
+import channelStore from "../../channels/channel-store.ts";
 import { saveStartRank } from "../../battlegrounds/session-rank.ts";
 
 const EVENT_STREAM_ONLINE = "stream.online";
@@ -17,7 +18,7 @@ const EVENT_STREAM_ONLINE = "stream.online";
 export async function handleStreamOnline(event: any) {
   // Extract broadcaster login, handling test events from Twitch CLI
   const broadcasterLogin = event.broadcaster_user_login.toLowerCase() || event.broadcaster_user_name?.toLowerCase();
-  const channel = broadcasterLogin === "testbroadcaster" ? "askowbol" : broadcasterLogin;
+  const channel = resolveEventChannel(broadcasterLogin);
 
   if (!channel) {
     console.error("[stream-online] No broadcaster information in event:", event);
@@ -26,7 +27,7 @@ export async function handleStreamOnline(event: any) {
 
   // Update channel data with stream online status
   const channelData = await setStreamOnline(channel);
-  const channelConfig = config.channels.find((channelEntry) => channelEntry.twitchChannel === channel);
+  const channelConfig = channelStore.findByLogin(channel);
 
   // Not awaited: the leaderboard search can be slow, the live message shouldn't wait for it
   if (channelConfig?.battletag) {

@@ -8,7 +8,7 @@ export const patchCommand: CommandHandler = {
   description: "Donne le lien des notes du dernier patch Battlegrounds",
   usage: "",
   cooldown: 0,
-  excludedChannels: ["lbineau"],
+  category: "battlegrounds",
   execute: async (_channel: string, _user: string, _params: string[], _msg: ChatMessage): Promise<CommandResponse> => {
     const latestPatch = getLatestPatch("fr");
 

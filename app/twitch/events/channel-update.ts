@@ -1,9 +1,10 @@
+import { resolveEventChannel } from "../dev-channel.ts";
 import { log } from "../../log.ts";
 import { updateChannelInfo } from "../channel-data.ts";
 
 export async function handleChannelUpdate(event: any) {
   const broadcasterLogin = event.broadcaster_user_login.toLowerCase() || event.broadcaster_user_name?.toLowerCase();
-  const channel = broadcasterLogin === "testbroadcaster" ? "askowbol" : broadcasterLogin;
+  const channel = resolveEventChannel(broadcasterLogin);
 
   if (!channel) {
     console.error("[channel-update] No broadcaster information in event:", event);

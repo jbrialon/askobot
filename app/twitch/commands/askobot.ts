@@ -1,14 +1,14 @@
 import type { ChatMessage } from "@twurple/chat";
 
 import askobot from "../../services/askobot.ts";
-import type { CommandHandler, CommandResponse } from "./types.ts";
+import type { CommandCategory, CommandHandler, CommandResponse } from "./types.ts";
 
 export class AskobotCommand implements CommandHandler {
   name = "askowbot";
   aliases = ["askobot"];
   description = "Pose une question ou discute avec Askobot";
   usage = "<message>";
-  excludedChannels = [];
+  category: CommandCategory = "general";
   cooldown = 0;
   async execute(channel: string, user: string, params: string[], msg: ChatMessage): Promise<CommandResponse> {
     const message = params.join(" ");

@@ -3,7 +3,7 @@ import type { CommandHandler, CommandResponse } from "./types.ts";
 import { fetchLeaderboardData } from "../../battlegrounds/leaderboard.ts";
 import { LEADERBOARD_TYPES } from "../../battlegrounds/types.ts";
 import { getFrenchOrdinal } from "../../utils/utils.ts";
-import config from "../../../config.js";
+import channelStore from "../../channels/channel-store.ts";
 import askobot from "../../services/askobot.ts";
 
 const REGIONS = ["eu", "us", "na", "ap"];
@@ -37,14 +37,14 @@ export const bgRankCommand: CommandHandler = {
   description: "Classement Battlegrounds d'un joueur, en solo ou en duo (battletag du streamer par défaut)",
   usage: "[battletag ou rang] [eu|us|ap]",
   cooldown: 0.5,
-  excludedChannels: ["lbineau"],
+  category: "battlegrounds",
   execute: async (channel: string, user: string, params: string[], msg: ChatMessage): Promise<CommandResponse> => {
     const typedCommand = msg.text.slice(1).split(" ")[0]?.toLowerCase() ?? "";
     const isDuo = ["bgrankduo", "bgduo"].includes(typedCommand);
 
     try {
-      // Use the channel's battletag from config if no parameter provided
-      const channelConfig = config.channels.find((channelEntry) => channelEntry.twitchChannel === channel);
+      // Use the channel's battletag if no parameter provided
+      const channelConfig = channelStore.findByLogin(channel);
       const searchArguments = parseArguments(params ?? [], channelConfig?.battletag ?? "");
       const playerQuery = searchArguments[0] ?? "";
 

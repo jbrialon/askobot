@@ -4,16 +4,6 @@ import type { IntentClassification, AskOSResponse } from "../core/types.ts";
 export const dbPool = new Pool();
 
 export async function setupDatabase() {
-  await dbPool.query(`CREATE EXTENSION IF NOT EXISTS pgcrypto;`);
-
-  await dbPool.query(`
-    CREATE TABLE IF NOT EXISTS user_tokens (
-    id SERIAL NOT NULL PRIMARY KEY,
-    access_token BYTEA NOT NULL,
-    refresh_token BYTEA NOT NULL,
-    expires_in INTEGER NOT NULL);
-  `);
-
   await dbPool.query(`
     CREATE TABLE IF NOT EXISTS interactions (
     id SERIAL PRIMARY KEY,
@@ -26,6 +16,20 @@ export async function setupDatabase() {
     event_data TEXT,
     intent JSONB,
     response JSONB);
+  `);
+
+  await dbPool.query(`
+    CREATE TABLE IF NOT EXISTS channels (
+    twitch_id TEXT PRIMARY KEY,
+    twitch_login TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+    max_char INTEGER NOT NULL DEFAULT 300,
+    battletag TEXT,
+    disabled_categories TEXT[] NOT NULL DEFAULT '{}',
+    discord_guilds TEXT[] NOT NULL DEFAULT '{}',
+    discord_notifications JSONB,
+    overlay JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   `);
 
   console.log("[Database] Setup complete");
@@ -59,14 +63,4 @@ export function logInteraction(params: LogInteractionParams): void {
       ],
     )
     .catch((error) => console.error("[Database] Failed to log interaction:", error));
-}
-
-export async function getAuthenticatedUserIds(): Promise<string[]> {
-  try {
-    const { rows } = await dbPool.query("SELECT id FROM user_tokens");
-    return rows.map((row: any) => row.id);
-  } catch (error) {
-    console.error("Failed to get authenticated user IDs:", error);
-    return [];
-  }
 }

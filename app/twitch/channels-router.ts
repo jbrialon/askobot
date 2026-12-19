@@ -1,17 +1,17 @@
 import { Router } from "express";
-import { findChannel } from "./channels.ts";
+import channelStore from "../channels/channel-store.ts";
 
 const router = Router();
 
 router.get("/:channel", (req, res) => {
-  const channel = findChannel(req.params.channel);
+  const channel = channelStore.findByLogin(req.params.channel);
 
   if (!channel) {
     res.status(404).json({ error: "Unknown channel" });
     return;
   }
 
-  res.json({ channel: channel.twitchChannel });
+  res.json({ channel: channel.twitchLogin });
 });
 
 export default router;

@@ -9,7 +9,8 @@ import { getPatchContent } from "../../battlegrounds/patch-store.ts";
 import { findMentionedPlayers } from "../../battlegrounds/leaderboard.ts";
 
 import type { ChannelData } from "../../twitch/channel-data.ts";
-import type { ContextVars, ChannelConfig, BuildContextParams, IntentClassification } from "../types.ts";
+import type { ContextVars, BuildContextParams, IntentClassification } from "../types.ts";
+import type { Channel } from "../../channels/types.ts";
 
 /**
  * ContextCore - AskOS Contextual Analysis Module
@@ -213,7 +214,7 @@ export class ContextCore {
 
   async buildContextVars(
     params: BuildContextParams,
-    channelConfig: ChannelConfig,
+    channelConfig: Channel,
     channelData: ChannelData,
     intent?: IntentClassification,
   ): Promise<ContextVars> {
@@ -223,9 +224,9 @@ export class ContextCore {
     const platformInfo = this.buildPlatformInfo(platform, channelData);
 
     // World Knowledge
-    const streamer = knowledgeCore.buildStreamer(channelConfig.twitchChannel);
+    const streamer = knowledgeCore.buildStreamer(channelConfig.twitchLogin);
     const community =
-      params.type === "chat" ? knowledgeCore.buildCommunity(channelConfig.twitchChannel, params.user || "", params.message || "") : "";
+      params.type === "chat" ? knowledgeCore.buildCommunity(channelConfig.twitchLogin, params.user || "", params.message || "") : "";
 
     // Constraints
     const maxChar = channelConfig.maxChar;

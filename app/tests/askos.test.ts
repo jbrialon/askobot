@@ -1,9 +1,20 @@
-import { test } from "node:test";
+import { test, before, after } from "node:test";
 import assert from "node:assert";
 import "dotenv/config";
 
 import askOS from "../core/askOS.ts";
 import memoryCore from "../core/cores/memoryCore.ts";
+import channelStore from "../channels/channel-store.ts";
+import { dbPool } from "../database/index.ts";
+
+before(async () => {
+  await channelStore.load();
+});
+
+// An open pool keeps Node running, so the test command would never end
+after(async () => {
+  await dbPool.end();
+});
 
 test("AskOS generates response with history (using MemoryCore)", async () => {
   // First, set up the conversation history by making a first request

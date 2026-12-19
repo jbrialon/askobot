@@ -3,14 +3,13 @@ import { ChatMessageDroppedError } from "@twurple/api";
 import { ChatClient, ChatMessage, parseChatMessage } from "@twurple/chat";
 import { EventEmitter } from "events";
 
-import config from "../../config.js";
+import channelStore from "../channels/channel-store.ts";
 import { commands } from "./commands/index.ts";
+import { getDevChannel } from "./dev-channel.ts";
 import { log } from "../log.ts";
 import memoryCore from "../core/cores/memoryCore.ts";
 
 class ChatBot extends EventEmitter {
-  private config: typeof config;
-  private channels: string[];
   private chatClient: ChatClient;
   private botName: string;
   private botId: string;
@@ -18,26 +17,36 @@ class ChatBot extends EventEmitter {
 
   constructor() {
     super();
-    this.config = config;
     this.botName = process.env["TWITCH_BOT_USERNAME"] as string;
     this.botId = process.env["TWITCH_BOT_ID"] as string;
     this.lastCommandTime = {};
-    this.channels = this.config.channels.map((channel) => channel.twitchChannel);
-
-    // Locally, the bot only joins my channel so it never answers on the other streams
-    if (process.env["APP_ENV"] === "development") {
-      this.channels = ["askowbol"];
-      console.log("[ChatBot] Development mode, joining only askowbol");
-    }
 
     this.chatClient = new ChatClient({
       webSocket: true,
       authProvider: staticAuthProvider,
-      channels: this.channels,
+      // A function instead of a list, so each reconnection reads the channels again from the store
+      channels: () => this.getChannelsToJoin(),
     });
 
     this.setupEventHandlers();
-    this.connect();
+  }
+
+  // Called once the channel store is loaded, otherwise the bot would join no channel
+  public start() {
+    if (process.env["APP_ENV"] === "development") {
+      console.log(`[ChatBot] Development mode, joining only ${getDevChannel() ?? "no channel (DEV_CHANNEL is not set)"}`);
+    }
+
+    this.chatClient.connect();
+    console.log(`Twitch Chat Bot Ready!`);
+  }
+
+  private getChannelsToJoin(): string[] {
+    if (process.env["APP_ENV"] === "development") {
+      const devChannel = getDevChannel();
+      return devChannel ? [devChannel] : [];
+    }
+    return channelStore.getLogins();
   }
 
   private setupEventHandlers() {
@@ -90,8 +99,8 @@ class ChatBot extends EventEmitter {
 
       if (command) {
         try {
-          // Check if command is excluded from this channel
-          if (command.excludedChannels?.includes(channel)) {
+          // Check if the channel turned off this command's category
+          if (channelStore.findByLogin(channel)?.disabledCategories.includes(command.category)) {
             return;
           }
 
@@ -129,11 +138,6 @@ class ChatBot extends EventEmitter {
     }
   }
 
-  private connect() {
-    this.chatClient.connect();
-    console.log(`Twitch Chat Bot Ready!`);
-  }
-
   public say(channel: string, response: { message: string; emoji?: string }) {
     if (!this.isChannelJoined(channel)) return;
 
@@ -154,7 +158,7 @@ class ChatBot extends EventEmitter {
 
   // Sending through the API with the app token is what gives the "Chat Bot" badge and without having to give the bot the "Mod" permissions
   private async sendMessage(channel: string, message: string) {
-    const channelConfig = this.config.channels.find((entry) => entry.twitchChannel === channel);
+    const channelConfig = channelStore.findByLogin(channel);
 
     if (this.botId && channelConfig?.twitchId) {
       try {
@@ -179,17 +183,15 @@ class ChatBot extends EventEmitter {
   }
 
   public addChannel(channel: string) {
-    this.channels.push(channel);
     this.chatClient.join(channel);
   }
 
   public removeChannel(channel: string) {
-    this.channels = this.channels.filter((c) => c !== channel);
     this.chatClient.part(channel);
   }
 
   public isChannelJoined(channel: string): boolean {
-    return this.channels.includes(channel);
+    return this.getChannelsToJoin().includes(channel);
   }
 }
 

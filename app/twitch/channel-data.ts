@@ -1,4 +1,4 @@
-import config from "../../config.js";
+import channelStore from "../channels/channel-store.ts";
 import { apiClient } from "../twitch/auth-clients.ts";
 
 /**
@@ -82,7 +82,7 @@ export async function initChannelData(): Promise<void> {
     return;
   }
 
-  const channels = config.channels.map((c) => c.twitchChannel);
+  const channels = channelStore.getLogins();
   console.log(`[ChannelData] Initializing channel data for ${channels.length} channels...`);
 
   await Promise.all(

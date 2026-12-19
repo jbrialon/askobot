@@ -1,3 +1,4 @@
+import { resolveEventChannel } from "../dev-channel.ts";
 import { log } from "../../log.ts";
 import askobot from "../../services/askobot.ts";
 import { channelHasOBS } from "../../classes/socket.ts";
@@ -10,7 +11,7 @@ export async function handleChannelPointReward(event: {
   user_input: string;
 }) {
   const broadcasterLogin = event.broadcaster_user_login.toLowerCase() || event.broadcaster_user_name?.toLowerCase();
-  const channel = broadcasterLogin === "testbroadcaster" ? "askowbol" : broadcasterLogin;
+  const channel = resolveEventChannel(broadcasterLogin);
 
   if (!channel) {
     console.error("[channel-point-reward] No broadcaster information in event:", event);

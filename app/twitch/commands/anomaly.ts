@@ -10,7 +10,7 @@ export const anomalyCommand: CommandHandler = {
   description: "Décrit une anomalie Battlegrounds",
   usage: "<anomalie>",
   cooldown: 0,
-  excludedChannels: ["lbineau"],
+  category: "battlegrounds",
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {
     try {
       const anomalyName = params.join(" ");

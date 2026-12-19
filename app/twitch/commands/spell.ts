@@ -10,7 +10,7 @@ export const spellCommand: CommandHandler = {
   description: "Décrit un sort de taverne Battlegrounds",
   usage: "<sort>",
   cooldown: 0,
-  excludedChannels: ["lbineau"],
+  category: "battlegrounds",
   execute: async (_channel: string, _user: string, params: string[], _msg: ChatMessage): Promise<CommandResponse> => {
     try {
       const spellName = params.join(" ");

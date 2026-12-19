@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from "http";
 import { Server as SocketIOServer } from "socket.io";
 import { log } from "../log.ts";
-import { findChannel } from "../twitch/channels.ts";
+import channelStore from "../channels/channel-store.ts";
 import type chatBot from "../twitch/chat-bot.ts";
 import type voice from "./voice.ts";
 import type askobot from "../services/askobot.ts";
@@ -70,7 +70,7 @@ export default class Socket {
   private initIOEvents() {
     this.io.on("connection", (socket) => {
       const isOBS = socket.handshake.query["isOBS"] === "true";
-      const channelConfig = findChannel(socket.handshake.query["channel"]);
+      const channelConfig = channelStore.findByLogin(socket.handshake.query["channel"]);
 
       // Refuse unknown channels before they get a room or a connection count
       if (!channelConfig) {
@@ -79,7 +79,7 @@ export default class Socket {
         return;
       }
 
-      const channel = channelConfig.twitchChannel;
+      const channel = channelConfig.twitchLogin;
 
       // Join the socket to the room named after the channel
       socket.join(channel);

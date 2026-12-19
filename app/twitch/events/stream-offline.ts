@@ -1,15 +1,16 @@
+import { resolveEventChannel } from "../dev-channel.ts";
 import { log } from "../../log.ts";
 import askOS from "../../core/askOS.ts";
 import chatBot from "../chat-bot.ts";
 import { setStreamOffline } from "../channel-data.ts";
-import config from "../../../config.js";
+import channelStore from "../../channels/channel-store.ts";
 import { endSessionRank, describeSessionRank } from "../../battlegrounds/session-rank.ts";
 
 const EVENT_STREAM_OFFLINE = "stream.offline";
 
 export async function handleStreamOffline(event: any) {
   const broadcasterLogin = event.broadcaster_user_login.toLowerCase() || event.broadcaster_user_name?.toLowerCase();
-  const channel = broadcasterLogin === "testbroadcaster" ? "askowbol" : broadcasterLogin;
+  const channel = resolveEventChannel(broadcasterLogin);
 
   if (!channel) {
     console.error("[stream-offline] No broadcaster information in event:", event);
@@ -32,7 +33,7 @@ export async function handleStreamOffline(event: any) {
  * Posts a sarcastic recap of the streamer's rank over the session, if it was on the leaderboard at the start
  */
 async function sendSessionRecap(channel: string, streamerName: string) {
-  const channelConfig = config.channels.find((channelEntry) => channelEntry.twitchChannel === channel);
+  const channelConfig = channelStore.findByLogin(channel);
   if (!channelConfig?.battletag) return;
 
   try {

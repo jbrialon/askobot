@@ -75,25 +75,6 @@ export interface ContextVars {
 }
 
 /**
- * Channel configuration structure
- */
-export interface ChannelConfig {
-  /** Twitch channel name */
-  twitchChannel: string;
-  /** Optional Discord guild IDs */
-  discordGuild?: string[];
-  /** Optional Discord notifications config */
-  discordNotifications?: {
-    guildId: string;
-    channelId: string;
-  };
-  /** Maximum character limit for responses */
-  maxChar: number;
-  /** Battletag for Hearthstone rank lookups */
-  battletag?: string;
-}
-
-/**
  * Parameters for building context variables
  */
 export interface BuildContextParams {

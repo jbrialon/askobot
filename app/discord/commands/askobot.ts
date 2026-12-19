@@ -2,17 +2,13 @@ import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js";
 
 import askobot from "../../services/askobot.ts";
 import type { CommandHandler } from "./types.ts";
-import config from "../../../config.js";
+import channelStore from "../../channels/channel-store.ts";
 
 export class AskobotCommand implements CommandHandler {
   data = new SlashCommandBuilder()
     .setName("askobot")
     .setDescription("Poser une question au bot")
     .addStringOption((option) => option.setName("question").setDescription("Que veux-tu demander à Askobot ?").setRequired(true));
-
-  private getConfigPerGuildId(guildId: string) {
-    return config.channels.find((channel) => channel.discordGuild && channel.discordGuild.includes(guildId));
-  }
 
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {
     const guildId = interaction.guild?.id;
@@ -21,13 +17,13 @@ export class AskobotCommand implements CommandHandler {
       return;
     }
 
-    const config = this.getConfigPerGuildId(guildId);
-    if (!config) {
+    const channelSettings = channelStore.findByDiscordGuild(guildId);
+    if (!channelSettings) {
       await interaction.reply({ content: "Askobot n'est pas configuré pour ce serveur.", ephemeral: true });
       return;
     }
 
-    const channel = config.twitchChannel;
+    const channel = channelSettings.twitchLogin;
     const question = interaction.options.getString("question")!;
     const displayName = interaction.user.globalName || interaction.user.username;
 
