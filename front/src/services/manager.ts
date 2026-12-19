@@ -22,6 +22,7 @@ export interface ManagerEvents {
   "grid-visible": [visible: boolean];
   "mobile-change": [isMobile: boolean];
   "page-entered": [routeName: string]; // the page transition is over
+  "anchor-change": [anchor: HTMLElement | null];
 }
 
 // Same breakpoint as the CSS
@@ -35,6 +36,8 @@ class Manager extends EventEmitter {
   socket: Socket | null = null;
   gridVisible = true;
   isMobile = mobileQuery.matches;
+  // HTML element the robot sits behind, null to use its default position
+  anchor: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -47,6 +50,11 @@ class Manager extends EventEmitter {
   setGridVisible(visible: boolean): void {
     this.gridVisible = visible;
     this.trigger("grid-visible", visible);
+  }
+
+  setAnchor(anchor: HTMLElement | null): void {
+    this.anchor = anchor;
+    this.trigger("anchor-change", anchor);
   }
 
   connect(channel: string): void {

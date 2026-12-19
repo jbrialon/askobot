@@ -210,8 +210,7 @@ export default defineComponent({
   top: 40px;
   left: 40px;
   z-index: var(--z-ui);
-  /* Leaves room for the talk unit on the right */
-  width: min(1000px, calc(100vw - 472px));
+  width: 70vw;
   max-height: calc(100vh - 80px);
   overflow-y: auto;
   padding: 22px 26px;
@@ -275,6 +274,7 @@ export default defineComponent({
   z-index: var(--z-ui);
   width: 360px;
 }
+
 .home__label {
   margin-bottom: 6px;
   padding-left: 8px;

@@ -17,6 +17,10 @@ export default class World {
     });
   }
 
+  resize() {
+    if (this.askobot) this.askobot.resize();
+  }
+
   update() {
     if (this.askobot) this.askobot.update();
     if (this.grid) this.grid.update();

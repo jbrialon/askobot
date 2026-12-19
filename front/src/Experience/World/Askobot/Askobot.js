@@ -144,14 +144,44 @@ export default class Askobot {
     manager.on("mobile-change", () => {
       this.target.copy(this.getDefaultPosition());
     });
+    manager.on("anchor-change", () => {
+      this.target.copy(this.getDefaultPosition());
+    });
     this.velocity = new THREE.Vector3();
 
     this.floatOffset = Math.random() * 10000;
   }
 
   getDefaultPosition() {
-    const position = manager.isMobile ? this.options.mobilePosition : this.options.defaultPosition;
-    return position.clone();
+    if (manager.isMobile) return this.options.mobilePosition.clone();
+    if (manager.anchor) return this.getAnchorPosition(manager.anchor);
+    return this.options.defaultPosition.clone();
+  }
+
+  // Places the robot behind the HTML anchor, turns its screen position into a 3D position
+  getAnchorPosition(anchor) {
+    const bounds = anchor.getBoundingClientRect();
+    const screenX = bounds.left + bounds.width / 2;
+    const screenY = bounds.top + bounds.height / 2;
+    const depth = this.options.defaultPosition.z;
+    const camera = this.camera.instance;
+    camera.updateMatrixWorld();
+
+    // From pixels to -1 → 1, with y going up like in 3D
+    const viewportX = (screenX / window.innerWidth) * 2 - 1;
+    const viewportY = -(screenY / window.innerHeight) * 2 + 1;
+
+    // A point under the anchor somewhere in the scene, then the line from the camera through it
+    const pointInScene = new THREE.Vector3(viewportX, viewportY, 0.5).unproject(camera);
+    const direction = pointInScene.sub(camera.position).normalize();
+
+    // Walk along that line until reaching the robot's depth
+    const distance = (depth - camera.position.z) / direction.z;
+    return camera.position.clone().addScaledVector(direction, distance);
+  }
+
+  resize() {
+    this.target.copy(this.getDefaultPosition());
   }
 
   setAnimations() {
@@ -286,6 +316,42 @@ export default class Askobot {
     });
   }
 
+  // Shows the anchor as a dot that can be dragged
+  setAnchorDebug(folder) {
+    const anchor = manager.anchor;
+    if (!anchor) return;
+
+    const toViewport = (pixels, viewportSize) => `${((pixels / viewportSize) * 100).toFixed(1)}`;
+    const computedStyle = getComputedStyle(anchor);
+
+    this.anchorDebug = {
+      visible: false,
+      right: `${toViewport(parseFloat(computedStyle.right), window.innerWidth)}vw`,
+      bottom: `${toViewport(parseFloat(computedStyle.bottom), window.innerHeight)}vh`,
+    };
+
+    folder.addBinding(this.anchorDebug, "visible", { label: "Show anchor" }).on("change", (event) => {
+      anchor.classList.toggle("is-debug", event.value);
+    });
+    folder.addBinding(this.anchorDebug, "right", { label: "Anchor right", readonly: true });
+    folder.addBinding(this.anchorDebug, "bottom", { label: "Anchor bottom", readonly: true });
+
+    anchor.addEventListener("pointerdown", (event) => {
+      anchor.setPointerCapture(event.pointerId);
+    });
+
+    anchor.addEventListener("pointermove", (event) => {
+      if (!anchor.hasPointerCapture(event.pointerId)) return;
+
+      this.anchorDebug.right = `${toViewport(window.innerWidth - event.clientX, window.innerWidth)}vw`;
+      this.anchorDebug.bottom = `${toViewport(window.innerHeight - event.clientY, window.innerHeight)}vh`;
+      anchor.style.right = this.anchorDebug.right;
+      anchor.style.bottom = this.anchorDebug.bottom;
+
+      this.target.copy(this.getDefaultPosition());
+    });
+  }
+
   setDebug() {
     if (this.debug.active) {
       this.transformFolder = this.debug.ui.addFolder({
@@ -305,6 +371,7 @@ export default class Askobot {
         y: { min: -Math.PI, max: Math.PI, step: 0.01 },
         z: { min: -Math.PI, max: Math.PI, step: 0.01 },
       });
+      this.setAnchorDebug(this.transformFolder);
 
       this.animationsFolder = this.debug.ui.addFolder({
         title: "Animations",
