@@ -52,6 +52,20 @@ export async function suspendChannel(twitchId: string): Promise<Channel | undefi
   return channel;
 }
 
+// The streamer removed Askobot from their Twitch connections
+export async function handleRevokedAuthorization(twitchId: string): Promise<void> {
+  const channel = channelStore.findById(twitchId);
+  if (!channel) return;
+
+  // A pending channel keeps its row, otherwise revoking then adding Askobot again would bring it back approved
+  if (channel.status === "pending") {
+    log.info({ user: "Channels", message: `${channel.twitchLogin} revoked Askobot, kept as pending`, channel: channel.twitchLogin });
+    return;
+  }
+
+  await removeChannel(twitchId, "authorization revoked on Twitch");
+}
+
 // Start from scratch: the row, its interactions, and the bot leaves the chat
 export async function removeChannel(twitchId: string, reason: string): Promise<Channel | undefined> {
   const channel = await channelStore.remove(twitchId);

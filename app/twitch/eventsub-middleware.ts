@@ -9,6 +9,7 @@ import { handleChannelUpdate } from "./events/channel-update.ts";
 import { handleChannelRaid } from "./events/channel-raid.ts";
 import { resolveEventChannel } from "./dev-channel.ts";
 import channelStore from "../channels/channel-store.ts";
+import { handleRevokedAuthorization } from "../channels/channel-lifecycle.ts";
 
 interface EventSubEvent {
   subscription: {
@@ -187,6 +188,10 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
 
     case "channel.channel_points_custom_reward_redemption.add":
       await handleChannelPointReward(event);
+      break;
+
+    case "user.authorization.revoke":
+      await handleRevokedAuthorization(event.user_id);
       break;
 
     case "channel.channel_points_custom_reward_redemption.update":

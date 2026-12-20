@@ -1,4 +1,5 @@
 import "dotenv/config";
+import type { HelixEventSubSubscription, HelixEventSubSubscriptionStatus } from "@twurple/api";
 import { apiClient } from "./auth-clients.ts";
 import { log } from "../log.ts";
 import channelStore from "../channels/channel-store.ts";
@@ -10,11 +11,41 @@ if (!WEBHOOK_SECRET) {
   throw new Error("TWITCH_EVENTSUB_SECRET environment variable must be set");
 }
 
+const ACTIVE_STATUSES: HelixEventSubSubscriptionStatus[] = ["enabled", "webhook_callback_verification_pending"];
+
+// One subscription for the whole app: Twitch tells us when any streamer removes Askobot from their connections
+async function setupRevokeSubscription(activeSubscriptions: HelixEventSubSubscription[]) {
+  const alreadyExists = activeSubscriptions.some((subscription) => subscription.type === "user.authorization.revoke");
+  if (alreadyExists) return;
+
+  await apiClient.eventSub.subscribeToUserAuthorizationRevokeEvents(process.env["TWITCH_CLIENT_ID"]!, {
+    method: "webhook",
+    callback: WEBHOOK_URL,
+    secret: WEBHOOK_SECRET!,
+  });
+  console.log("Created subscription: user.authorization.revoke");
+}
+
 export async function setupEventSubSubscriptions() {
   try {
-    // Get existing subscriptions to avoid duplicates
-    const existingSubscriptions = await apiClient.eventSub.getSubscriptions();
-    console.log(`Found ${existingSubscriptions.data.length} existing EventSub subscriptions`);
+    // Every page, a single call only returns the first 100 subscriptions
+    const allSubscriptions = await apiClient.eventSub.getSubscriptionsPaginated().getAll();
+    const activeSubscriptions = allSubscriptions.filter((subscription) => ACTIVE_STATUSES.includes(subscription.status));
+    const deadSubscriptions = allSubscriptions.filter((subscription) => !ACTIVE_STATUSES.includes(subscription.status));
+    console.log(`Found ${activeSubscriptions.length} active and ${deadSubscriptions.length} dead EventSub subscriptions`);
+
+    // Dead ones go away, so a streamer who comes back gets new subscriptions instead of the revoked ones
+    for (const subscription of deadSubscriptions) {
+      await apiClient.eventSub.deleteSubscription(subscription.id).catch((error) => {
+        console.error(`Failed to delete dead subscription ${subscription.type} (${subscription.status}):`, error.message);
+      });
+    }
+
+    try {
+      await setupRevokeSubscription(activeSubscriptions);
+    } catch (error: any) {
+      console.error("Failed to create the user.authorization.revoke subscription:", error.message);
+    }
 
     for (const channel of channelStore.getChannels()) {
       const channelName = channel.twitchLogin;
@@ -38,7 +69,7 @@ export async function setupEventSubSubscriptions() {
         ];
 
         for (const subscription of subscriptionTypes) {
-          const existingSubscription = existingSubscriptions.data.find((sub) => {
+          const existingSubscription = activeSubscriptions.find((sub) => {
             if (sub.type !== subscription.type) return false;
             if (subscription.type === "channel.raid") {
               return sub.condition["to_broadcaster_user_id"] === broadcasterId;
