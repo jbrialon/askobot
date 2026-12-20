@@ -247,8 +247,8 @@ export class ContextCore {
       }
     }
 
-    // Leaderboard Data - players from the top 200 mentioned by name (chat only)
-    const leaderboardData = params.type === "chat" ? await this.buildLeaderboardData(params.message || "") : "";
+    // Leaderboard Data - gated by intent classification, players from the top 200 mentioned by name (chat only)
+    const leaderboardData = params.type === "chat" && intent?.needsLeaderboard ? await this.buildLeaderboardData(params.message || "") : "";
 
     // Patch Notes - gated by intent classification
     const patchNotes = intent?.needsPatchNotes ? this.buildPatchNotes() : "";

@@ -22,7 +22,7 @@ function buildPrompt(hasHistory: boolean): string {
   const fields = intentFields.map((f) => `  "${f.name}": <${f.description}>`).join(",\n");
 
   const historyInstruction = hasHistory
-    ? "\nConversation history is provided. Use it to:\n- Resolve pronouns and references ('it', 'that card', 'the hero', 'le vert') to their original entity names\n- Carry forward topic context: if the conversation was about patch changes and the user asks a follow-up ('c\\'était combien avant?', 'and before?'), the topic is still patch-related\n- Inherit needsGameData/needsPatchNotes from the conversation topic when the follow-up message is clearly continuing the same discussion"
+    ? "\nConversation history is provided. Use it to:\n- Resolve pronouns and references ('it', 'that card', 'the hero', 'le vert') to their original entity names\n- Carry forward topic context: if the conversation was about patch changes and the user asks a follow-up ('c\\'était combien avant?', 'and before?'), the topic is still patch-related\n- Inherit needsGameData/needsPatchNotes/needsLeaderboard from the conversation topic when the follow-up message is clearly continuing the same discussion"
     : "";
 
   return `Classify this Twitch/Discord chat message. Return JSON only.${historyInstruction}

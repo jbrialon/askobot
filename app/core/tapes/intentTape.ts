@@ -75,4 +75,11 @@ export const intentFields: IntentField[] = [
       "true if the message asks about or continues a conversation about a recent patch, update, nerf, buff, balance change, or new content. Also true when the user asks about previous values, old stats, or what something was 'before'/'avant' — these imply comparing current vs. previous patch data. Use conversation history to detect ongoing patch discussions",
     defaultValue: false,
   },
+  {
+    name: "needsLeaderboard",
+    type: "boolean",
+    description:
+      "true only if the message asks about a player's rank, rating, MMR, leaderboard position, asks how good a player is, compares players' levels, or asks about a Battlegrounds matchup between named players (e.g. 'slyders est à combien ?', 'X est-il un bon joueur ?', 'qui est le meilleur entre X et Y', 'il est top combien mathraix', 'est-ce que X bat Y en 1v1 sur bg ?'). false for matchups in other games or non-gaming contests. Use conversation history for follow-ups ('et lui ?'). false for greetings, banter, and everyday words even if they could be a player name ('oui', 'coucou', 'gg')",
+    defaultValue: false,
+  },
 ];

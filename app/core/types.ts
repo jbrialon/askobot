@@ -13,6 +13,7 @@ export interface IntentClassification {
   gameTribe: string;
   gameTier: string;
   needsPatchNotes: boolean;
+  needsLeaderboard: boolean;
 }
 
 export interface GenerateResponseParams {
