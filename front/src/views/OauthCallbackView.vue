@@ -23,6 +23,13 @@
           <RouterLink :to="{ name: 'home' }" class="button">Voir les commandes</RouterLink>
         </div>
 
+        <div v-else-if="status === 'pending'">
+          <p class="callback__text">
+            Ta chaîne est en attente de validation. Askobot la rejoindra dès qu'elle sera approuvée, rien d'autre à faire de ton côté.
+          </p>
+          <RouterLink :to="{ name: 'home' }" class="button">Voir les commandes</RouterLink>
+        </div>
+
         <div v-else>
           <p class="callback__error">{{ message }}</p>
           <RouterLink :to="{ name: 'oauth' }" class="button">Réessayer</RouterLink>
@@ -41,7 +48,7 @@ import { defineComponent } from "vue";
 import ChatBubble from "@/components/ui/ChatBubble.vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 
-type Status = "loading" | "success" | "error";
+type Status = "loading" | "success" | "pending" | "error";
 type StepState = "todo" | "current" | "done" | "failed";
 
 const STEP_LABELS = ["Connecter Twitch", "Autoriser", "C'est prêt"];
@@ -77,10 +84,13 @@ export default defineComponent({
     },
     bubbleText(): string {
       if (this.status === "success") {
-        return "Me voilà chez toi. Je ne promets pas d'être aimable, mais je promets de répondre.";
+        return "Bienvenue dans l'ère de la robotique supérieure ! Ton stream vient de gagner 1000 % de classe. Merci de m'avoir choisi !";
+      }
+      if (this.status === "pending") {
+        return "Validation en cours ! Mon processeur quantique tourne pour l'instant à la vitesse d'un modem 56k. Mais j'arrive, oh oui, j'arrive !";
       }
       if (this.status === "error") {
-        return "Twitch m'a fermé la porte au nez. On retente ?";
+        return "Échec critique ! Mes circuits de génie viennent de percuter un mur Twitch. Pas ma faute, évidemment. On retente ?";
       }
       return "";
     },
@@ -115,6 +125,12 @@ export default defineComponent({
       if (!response.ok) {
         return this.fail("Échec de l'authentification Twitch. Veuillez réessayer.");
       }
+      const answer: { status?: string } = await response.json();
+      if (answer.status === "pending") {
+        this.status = "pending";
+        this.message = "Chaîne en attente de validation";
+        return;
+      }
       this.status = "success";
       this.message = "Authentification Twitch réussie !";
     } catch (requestError) {
@@ -130,6 +146,9 @@ export default defineComponent({
     stepState(index: number): StepState {
       if (this.status === "success" || index === 0) {
         return "done";
+      }
+      if (this.status === "pending") {
+        return index === 2 ? "current" : "done";
       }
       if (index === 2) {
         return "todo";

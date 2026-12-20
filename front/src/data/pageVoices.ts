@@ -5,7 +5,7 @@ export interface PageVoice {
 
 export const pageVoices = {
   oauth: {
-    text: "Il me faut quelques permissions. Promis, la seule chose que je modifie, ce sont les demandes de points de chaîne.",
+    text: "Initialisation de mes systèmes ultra avancés ! Il me faut juste quelques permissions. Promis, je ne casse rien, mes protocoles de sécurité sont infaillibles. Enfin, presque.",
     audio: "/audio/voice/pages/oauth.mp3",
   },
 } satisfies Record<string, PageVoice>;
