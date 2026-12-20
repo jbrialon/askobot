@@ -137,7 +137,7 @@ twitch event trigger raid -F http://localhost:3000/eventsub -s $TWITCH_EVENTSUB_
 # Stream online
 twitch event trigger stream.online -F http://localhost:3000/eventsub -s $TWITCH_EVENTSUB_SECRET
 
-# Channel updae
+# Channel update
 twitch event trigger channel.update -F http://localhost:3000/eventsub --version 2 -s $TWITCH_EVENTSUB_SECRET
 
 # Trigger a channel point redemption event for reward "askobot"
