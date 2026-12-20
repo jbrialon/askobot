@@ -160,7 +160,7 @@ async function fetchChannelData(channel: string): Promise<void> {
 
 /**
  * Get the current data for a channel
- * If not initialized, will fetch data on-demand for this channel only
+ * Fetches it on-demand if this channel isn't in the store yet
  */
 export async function getChannelData(channel: string): Promise<ChannelData | null> {
   const channelKey = channel.toLowerCase();
@@ -168,8 +168,8 @@ export async function getChannelData(channel: string): Promise<ChannelData | nul
 
   const startTime = Date.now();
 
-  // If not found and not initialized, fetch on-demand
-  if (!data && !initialized) {
+  // Channels added after startup (sign-ups) aren't in the store yet, so they're fetched the first time
+  if (!data) {
     try {
       await fetchChannelData(channelKey);
       data = channelDataStore.get(channelKey);
