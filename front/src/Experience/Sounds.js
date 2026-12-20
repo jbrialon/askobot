@@ -23,11 +23,18 @@ export default class Sounds {
   }
 
   setUnlock() {
+    if (navigator.audioSession) {
+      navigator.audioSession.type = "playback";
+    }
+
     const unlock = () => {
-      this.context.resume();
+      if (this.context.state !== "running") {
+        this.context.resume();
+      }
     };
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
+    window.addEventListener("touchend", unlock);
+    window.addEventListener("click", unlock);
+    window.addEventListener("keydown", unlock);
   }
 
   // "whoosh_00" to "whoosh_03" all go under "whoosh"

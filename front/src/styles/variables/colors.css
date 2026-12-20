@@ -1,12 +1,6 @@
 :root {
-  --bg-color: #1e2931;
   --grey-light-color: #dfdfdf;
   --grey-dark-color: #9e9e9e;
-  --panel-color: rgb(30 41 49 / 0.5);
-  --text-color: #ffffff;
-  --border-color: #6b7280;
-  --success-color: #4ade80;
-  --error-color: #f87171;
   --ink-color: #1d1d1f;
   --orange-color: #e8643c;
   --orange-dark-color: #d4552f;

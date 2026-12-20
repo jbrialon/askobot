@@ -3,7 +3,7 @@
     <section class="home__box">
       <p class="home__intro">
         Askobot est un bot Twitch et Discord qui discute avec ton chat et connaît les cartes Battlegrounds. Il sait aussi
-        <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un <strong>overlay OBS</strong> qui parle quand tes
+        <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un <strong>Overlay OBS</strong> qui parle quand tes
         viewers utilisent leurs points de chaîne.
       </p>
 
@@ -42,8 +42,7 @@
             </ul>
           </div>
 
-          <!-- Temporary -->
-          <!-- <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink> -->
+          <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
         </div>
 
         <div class="home__column">

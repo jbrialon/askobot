@@ -22,7 +22,7 @@ html {
 }
 
 body {
-  color: var(--text-color);
+  color: var(--ink-color);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
 }
@@ -35,11 +35,6 @@ a {
 button {
   cursor: pointer;
   font: inherit;
-}
-
-.page {
-  min-height: 100dvh;
-  background-color: var(--bg-color);
 }
 
 .experience {
