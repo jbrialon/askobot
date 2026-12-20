@@ -7,7 +7,7 @@
 ```
 askobot/
 ├── app.js                # Express server and Socket.IO setup
-├── config.js             # Bot configuration (channels, personality, community)
+├── config.js             # Bot configuration
 ├── front/                # Vue 3 + Three.js frontend
 │   ├── src/
 │   │   ├── Experience/     # Three.js scene (robot, camera, renderer, sounds)
@@ -25,6 +25,7 @@ askobot/
 │   │   ├── commands/     # Hearthstone BG commands
 │   │   └── events/       # EventSub handlers
 │   ├── battlegrounds/    # Battlegrounds data, fuzzy matching
+│   ├── channels/         # Channel store
 │   ├── database/         # PostgreSQL integration
 │   ├── discord/          # Discord webhook notifications
 │   ├── utils/            # Helper utilities
@@ -73,7 +74,6 @@ In psql:
 ```sql
 CREATE USER local_user WITH PASSWORD 'local_password';
 GRANT CREATE ON SCHEMA public TO local_user;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 ```
 
 ---

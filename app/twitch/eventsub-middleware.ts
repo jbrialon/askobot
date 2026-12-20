@@ -7,6 +7,8 @@ import { handleStreamOffline } from "./events/stream-offline.ts";
 import { handleChannelPointReward } from "./events/channel-point-reward.ts";
 import { handleChannelUpdate } from "./events/channel-update.ts";
 import { handleChannelRaid } from "./events/channel-raid.ts";
+import { resolveEventChannel } from "./dev-channel.ts";
+import channelStore from "../channels/channel-store.ts";
 
 interface EventSubEvent {
   subscription: {
@@ -118,6 +120,13 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
   const subscriptionType = eventData.subscription.type;
   const event = eventData.event;
   const channel = event?.broadcaster_user_name || event?.broadcaster_user_login;
+
+  // Twitch keeps sending events for a channel set back to pending, they're ignored until it's approved again
+  const broadcasterLogin = event?.broadcaster_user_login ?? event?.to_broadcaster_user_login;
+  if (broadcasterLogin && !channelStore.findByLogin(resolveEventChannel(broadcasterLogin.toLowerCase()))) {
+    console.log(`[EventSub] Ignored ${subscriptionType}, ${broadcasterLogin} is not an approved channel`);
+    return;
+  }
 
   switch (subscriptionType) {
     case "channel.follow":

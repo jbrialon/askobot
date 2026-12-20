@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { getUserOauthTokens } from "./auth-clients.ts";
 import { getTokenInfo } from "@twurple/auth";
-import { setupEventSubSubscriptions } from "./eventsub-setup.ts";
+import { requestChannel } from "../channels/channel-lifecycle.ts";
 
 export async function oAuthTokenMiddleWare(req: Request, res: Response, _next: NextFunction) {
   try {
@@ -18,23 +18,19 @@ export async function oAuthTokenMiddleWare(req: Request, res: Response, _next: N
     console.log("Sucessfully got Twitch access and refresh tokens for the user");
     const tokenInfo = await getTokenInfo(tokens.accessToken);
 
-    if (!tokenInfo?.userId) {
+    // userName is the Twitch login (lowercase), not the display name
+    if (!tokenInfo?.userId || !tokenInfo.userName) {
       const error = "Unable to validate user oauth token with Twitch API";
       console.error(error);
       res.status(400).send(error);
       return;
     }
 
-    console.log(`Twitch user ${tokenInfo.userId} authorized Askobot`);
+    console.log(`Twitch user ${tokenInfo.userName} (${tokenInfo.userId}) authorized Askobot`);
+    const status = await requestChannel(tokenInfo.userId, tokenInfo.userName);
 
-    // Setup EventSub subscriptions when we have a new authorized user
-    try {
-      await setupEventSubSubscriptions();
-    } catch (error) {
-      console.error("Failed to setup EventSub subscriptions after OAuth:", error);
-    }
-
-    res.sendStatus(204);
+    // The callback page uses it to say "waiting for approval" or "ready"
+    res.json({ status });
   } catch (err) {
     console.error(err);
     res.status(500).send("Unable to save the Twitch authorization");

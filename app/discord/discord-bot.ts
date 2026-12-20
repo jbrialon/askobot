@@ -82,6 +82,16 @@ class DiscordBot extends EventEmitter {
       return;
     }
 
+    // Discord asks for suggestions while an option with autocomplete is being typed
+    if (interaction.isAutocomplete()) {
+      const command = this.commands.get(interaction.commandName);
+
+      try {
+        await command?.autocomplete?.(interaction);
+      } catch (error) {
+        console.error(`Autocomplete failed for ${interaction.commandName}:`, error);
+      }
+    }
   }
 
   private async handleReady(readyClient: Client) {

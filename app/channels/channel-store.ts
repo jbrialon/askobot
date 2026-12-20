@@ -1,5 +1,5 @@
 import { dbPool } from "../database/index.ts";
-import type { Channel, ChannelRow } from "./types.ts";
+import type { Channel, ChannelRow, ChannelStatus } from "./types.ts";
 
 const RELOAD_INTERVAL = 5 * 60 * 1000;
 
@@ -58,6 +58,67 @@ class ChannelStore {
 
   findByDiscordGuild(guildId: string): Channel | undefined {
     return this.getChannels().find((channel) => channel.discordGuilds.includes(guildId));
+  }
+
+  getPending(): Channel[] {
+    return this.channels.filter((channel) => channel.status === "pending");
+  }
+
+  getAll(): Channel[] {
+    return this.channels;
+  }
+
+  // Pending channels included, for the sign-up and removal flows
+  findById(twitchId: string): Channel | undefined {
+    return this.channels.find((channel) => channel.twitchId === twitchId);
+  }
+
+  // Creates the channel as approved, or only refreshes its login if it already exists, so a pending channel stays pending
+  async save(twitchId: string, twitchLogin: string): Promise<Channel> {
+    const { rows } = await dbPool.query<ChannelRow>(
+      `INSERT INTO channels (twitch_id, twitch_login, status) VALUES ($1, $2, 'approved')
+       ON CONFLICT (twitch_id) DO UPDATE SET twitch_login = EXCLUDED.twitch_login
+       RETURNING *`,
+      [twitchId, twitchLogin.toLowerCase()],
+    );
+    return this.replaceInCache(rows[0]!);
+  }
+
+  async setStatus(twitchId: string, status: ChannelStatus): Promise<Channel | undefined> {
+    const { rows } = await dbPool.query<ChannelRow>("UPDATE channels SET status = $2 WHERE twitch_id = $1 RETURNING *", [twitchId, status]);
+    const row = rows[0];
+    return row ? this.replaceInCache(row) : undefined;
+  }
+
+  // Deletes the channel and everything it said, both or nothing
+  async remove(twitchId: string): Promise<Channel | undefined> {
+    const client = await dbPool.connect();
+
+    try {
+      await client.query("BEGIN");
+      const { rows } = await client.query<ChannelRow>("DELETE FROM channels WHERE twitch_id = $1 RETURNING *", [twitchId]);
+      const row = rows[0];
+
+      if (row) {
+        await client.query("DELETE FROM interactions WHERE channel = $1", [row.twitch_login]);
+      }
+      await client.query("COMMIT");
+
+      this.channels = this.channels.filter((channel) => channel.twitchId !== twitchId);
+      return row ? toChannel(row) : undefined;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  private replaceInCache(row: ChannelRow): Channel {
+    const channel = toChannel(row);
+    const otherChannels = this.channels.filter((existingChannel) => existingChannel.twitchId !== channel.twitchId);
+    this.channels = otherChannels.concat(channel);
+    return channel;
   }
 }
 
