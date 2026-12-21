@@ -20,6 +20,7 @@ export interface ManagerEvents {
   "audio-voice": [voice: AudioVoice];
   "example-voice": [audioUrl: string | null]; // null to stop talking
   "grid-visible": [visible: boolean];
+  "muted-change": [muted: boolean];
   "mobile-change": [isMobile: boolean];
   "page-entered": [routeName: string]; // the page transition is over
   "anchor-change": [name: AnchorName, anchor: HTMLElement | null];
@@ -38,6 +39,7 @@ class Manager extends EventEmitter {
   channel = "";
   socket: Socket | null = null;
   gridVisible = true;
+  muted = true;
   isMobile = mobileQuery.matches;
   // HTML elements placing the robot on screen, null to use its default position and rotation
   anchors: Record<AnchorName, HTMLElement | null> = {
@@ -56,6 +58,11 @@ class Manager extends EventEmitter {
   setGridVisible(visible: boolean): void {
     this.gridVisible = visible;
     this.trigger("grid-visible", visible);
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    this.trigger("muted-change", muted);
   }
 
   setAnchor(name: AnchorName, anchor: HTMLElement | null): void {

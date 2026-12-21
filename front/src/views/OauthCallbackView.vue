@@ -20,7 +20,11 @@
         <div v-else-if="status === 'success'">
           <p class="callback__text">Askobot est branché sur ta chaîne. Pour vérifier qu'il t'entend, tape dans ton chat :</p>
           <code class="callback__code"><span class="callback__bang">!</span>askowbot salut, tu m'entends ?</code>
-          <RouterLink :to="{ name: 'home' }" class="button">Voir les commandes</RouterLink>
+          <p class="callback__text">Ensuite, choisis ses commandes et place-le sur ton stream.</p>
+          <div class="callback__actions">
+            <RouterLink :to="{ name: 'dashboard' }" class="button">Personnaliser mon overlay</RouterLink>
+            <RouterLink :to="{ name: 'home' }" class="link">Voir les commandes</RouterLink>
+          </div>
         </div>
 
         <div v-else-if="status === 'pending'">
@@ -251,12 +255,20 @@ export default defineComponent({
 
 .callback__code {
   display: block;
-  margin: 10px 0 20px;
+  margin: 10px 0 18px;
   padding: 8px 10px;
   border: 1px solid var(--divider-color);
   border-radius: 4px;
   background: #f2f2f3;
   font-family: inherit;
+}
+
+.callback__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
 }
 
 .callback__bang {

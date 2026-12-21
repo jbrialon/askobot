@@ -235,7 +235,8 @@ export default class Askobot {
     manager.on("example-voice", async (audioUrl) => {
       clearTimeout(this.randomTimeout);
 
-      if (!audioUrl) {
+      // Muted, the bot stays still instead of talking in silence
+      if (!audioUrl || manager.muted) {
         this.sounds.stopVoice();
         return;
       }

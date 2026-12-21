@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import Experience from "./Experience";
+import manager from "@/services/manager";
 
 export default class Sounds {
   constructor() {
@@ -15,6 +16,7 @@ export default class Sounds {
     this.voice = null;
 
     this.setUnlock();
+    this.setMute();
     this.setVoiceAnalyser();
 
     this.resources.on("ready", () => {
@@ -35,6 +37,25 @@ export default class Sounds {
     window.addEventListener("touchend", unlock);
     window.addEventListener("click", unlock);
     window.addEventListener("keydown", unlock);
+  }
+
+  setMute() {
+    this.applyMuted(manager.muted);
+    manager.on("muted-change", (muted) => {
+      this.applyMuted(muted);
+    });
+  }
+
+  applyMuted(muted) {
+    this.listener.setMasterVolume(muted ? 0 : 1);
+
+    if (muted) {
+      this.stopVoice();
+    }
+
+    if (!muted && this.context.state !== "running") {
+      this.context.resume();
+    }
   }
 
   // "whoosh_00" to "whoosh_03" all go under "whoosh"

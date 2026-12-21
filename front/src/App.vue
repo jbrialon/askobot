@@ -8,17 +8,21 @@
 
     <RobotAnchor name="position" />
     <RobotAnchor name="lookAt" />
+
+    <AudioButton v-if="hasBackground" />
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import AudioButton from "@/components/ui/AudioButton.vue";
 import RobotAnchor from "@/components/ui/RobotAnchor.vue";
 import manager from "@/services/manager";
 
 export default defineComponent({
   name: "App",
   components: {
+    AudioButton,
     RobotAnchor,
   },
   computed: {
