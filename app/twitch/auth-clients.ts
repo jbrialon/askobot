@@ -5,9 +5,9 @@ import { ApiClient } from "@twurple/api";
 const clientId = process.env["TWITCH_CLIENT_ID"];
 const clientSecret = process.env["TWITCH_CLIENT_SECRET"];
 const accessToken = process.env["TWITCH_OAUTH"];
-const redirectUri = `${process.env["APP_URL"]}/oauth-callback`;
+const signUpRedirectUri = `${process.env["APP_URL"]}/oauth-callback`;
 
-if (!clientId || !clientSecret || !accessToken || !redirectUri) {
+if (!clientId || !clientSecret || !accessToken || !process.env["APP_URL"]) {
   throw new Error("env variables TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, TWITCH_OAUTH, APP_URL must be set");
 }
 
@@ -21,8 +21,9 @@ const refreshingAuthProvider = new RefreshingAuthProvider({
 });
 
 // The streamer's token is only used once to learn who they are, it's never stored
-export async function getUserOauthTokens({ code }: { code: string }) {
-  return await exchangeCode(clientId!, clientSecret!, code, redirectUri!);
+// Twitch wants the same redirect uri as the one the user was sent from (sign-up and login differ)
+export async function getUserOauthTokens({ code, redirectUri = signUpRedirectUri }: { code: string; redirectUri?: string }) {
+  return await exchangeCode(clientId!, clientSecret!, code, redirectUri);
 }
 
 export const apiClient = new ApiClient({

@@ -32,6 +32,14 @@ export async function setupDatabase() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   `);
 
+  await dbPool.query(`
+    CREATE TABLE IF NOT EXISTS session (
+    sid VARCHAR PRIMARY KEY,
+    sess JSON NOT NULL,
+    expire TIMESTAMP(6) NOT NULL);
+  `);
+  await dbPool.query(`CREATE INDEX IF NOT EXISTS session_expire_index ON session (expire);`);
+
   console.log("[Database] Setup complete");
 }
 

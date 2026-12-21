@@ -23,6 +23,10 @@ import chatBot from "./app/twitch/chat-bot.ts";
 import commandsRouter from "./app/twitch/commands-router.ts";
 import channelsRouter from "./app/twitch/channels-router.ts";
 
+// Dashboard login
+import sessionMiddleware from "./app/auth/session.ts";
+import authRouter from "./app/auth/auth-router.ts";
+
 // Discord
 import discordBot from "./app/discord/discord-bot.ts";
 
@@ -48,6 +52,8 @@ async function startServer() {
   const app = express();
   app.use(express.json());
 
+  app.set("trust proxy", 1);
+
   if (process.env["APP_ENV"] === "development") {
     app.use(
       cors({
@@ -65,6 +71,9 @@ async function startServer() {
 
   // Route for consulting logged interactions
   app.use("/api/interactions", interactionsRouter);
+
+  // Routes for the login
+  app.use("/api/auth", sessionMiddleware, authRouter);
 
   // Route for oAuth token
   app.post("/oauth-token", oAuthTokenMiddleWare);
