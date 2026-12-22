@@ -1,6 +1,8 @@
 import * as THREE from "three/webgpu";
 import Experience from "../../Experience";
 import manager from "@/services/manager";
+import DissolveMaterial from "./DissolveMaterial";
+import DissolveParticles from "./DissolveParticles";
 import Equalizer from "./Equalizer";
 import VoiceQueue from "./VoiceQueue";
 
@@ -8,6 +10,7 @@ import Antennas from "./animations/Antennas";
 import Appear from "./animations/Appear";
 import Blink from "./animations/Blink";
 import Dance from "./animations/Dance";
+import Dissolve from "./animations/Dissolve";
 import Excited from "./animations/Excited";
 import Looping from "./animations/Looping";
 import Nod from "./animations/Nod";
@@ -57,8 +60,6 @@ export default class Askobot {
 
     // Debug
     this.setDebug();
-
-    this.play("appear");
   }
 
   setMaterials() {
@@ -84,6 +85,7 @@ export default class Askobot {
     this.lens = {};
     this.antennas = [];
     this.wings = [];
+    this.dissolveMaterial = new DissolveMaterial(this);
 
     this.model.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -96,6 +98,7 @@ export default class Askobot {
         } else if (child.name.includes("Equilizer")) {
           this.equalizerMesh = child;
         }
+        child.material = this.dissolveMaterial.apply(child.material);
       } else if (child instanceof THREE.Bone) {
         if (child.name === "Bone009") {
           this.lens.body = child;
@@ -113,6 +116,7 @@ export default class Askobot {
       led.material.emissiveIntensity = this.options.leds.intensity;
     });
     this.options.leds.color = `#${this.leds[0].material.emissive.getHexString()}`;
+    this.dissolveParticles = new DissolveParticles(this);
 
     this.group = new THREE.Group();
     this.group.rotation.copy(this.options.defaultRotation);
@@ -215,6 +219,7 @@ export default class Askobot {
       appear: new Appear(this),
       blink: new Blink(this),
       dance: new Dance(this),
+      dissolve: new Dissolve(this),
       excited: new Excited(this),
       looping: new Looping(this),
       spin: new Spin(this),
@@ -465,6 +470,8 @@ export default class Askobot {
     this.updateLookAt();
     this.updateFloat();
     this.updateBatteries();
+    this.dissolveMaterial.update();
+    this.dissolveParticles.update();
     this.nod.update();
     this.equalizer.update();
   }

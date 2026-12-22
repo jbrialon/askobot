@@ -124,7 +124,20 @@ export default class Renderer {
     this.instance.setPixelRatio(Math.min(this.sizes.pixelRatio, 2));
   }
 
+  // Builds every shader before the first frame so the first frame is not frozen
+  async compile() {
+    try {
+      // Compile shaders
+      await this.scenePass.compileAsync(this.instance);
+    } finally {
+      // If it fails, compile on runtime (like before)
+      this.isCompiled = true;
+    }
+  }
+
   update() {
+    if (!this.isCompiled) return;
+
     this.renderPipeline.render();
   }
 }
