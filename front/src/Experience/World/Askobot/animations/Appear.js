@@ -9,7 +9,8 @@ export default class Appear {
       wingFlapDelay: 0.3,
       wingFlapDegrees: 45,
       wingFlapCount: 2,
-      dropHeight: 0.7,
+      dropHeight: 0.6,
+      dropDuration: 1.2,
       delay: 0.0, // general delay of the appear animation if we want to delay it a bit
     };
   }
@@ -35,13 +36,26 @@ export default class Appear {
     group.position.y = startY;
     velocity.set(0, 0, 0);
 
+    // Looks from where it will land, so it doesn't tilt its head while coming down
+    this.askobot.lookAtOrigin = this.askobot.getDefaultPosition();
+
     this.timeline = gsap.timeline({ delay: this.options.delay });
 
     // Arrive: fills in while coming down into place
     this.timeline
       .addLabel("arrive", 0)
       .call(() => this.askobot.play("dissolve", { direction: "in" }), null, "arrive")
-      .to(target, { y: restY, duration: dissolveDuration, ease: "power2.out" }, "arrive");
+      .to(
+        target,
+        {
+          y: restY,
+          duration: this.options.dropDuration,
+          ease: "power3.out",
+        },
+        "arrive",
+      )
+      // Back to looking from where it is, a bit after the tween since the spring lands later than its target
+      .call(() => (this.askobot.lookAtOrigin = null), null, this.options.dropDuration + 0.5);
 
     // Wings flap while the robot fills in, and land back at rest
     const wingFlap = THREE.MathUtils.degToRad(this.options.wingFlapDegrees);

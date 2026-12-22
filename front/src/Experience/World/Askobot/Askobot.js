@@ -158,6 +158,7 @@ export default class Askobot {
     this.targetQuaternion = new THREE.Quaternion();
     this.lookAtHelper = new THREE.Object3D();
     this.eyesPosition = new THREE.Vector3();
+    this.lookAtOrigin = null;
 
     manager.on("mobile-change", () => {
       this.updateTargets();
@@ -328,7 +329,8 @@ export default class Askobot {
   // we need to recalculate every frame because the robot keeps moving with the spring
   updateLookAt() {
     if (this.lookAtTarget) {
-      this.eyesPosition.copy(this.rest.lensOffset).applyQuaternion(this.group.quaternion).add(this.group.position);
+      const origin = this.lookAtOrigin ?? this.group.position;
+      this.eyesPosition.copy(this.rest.lensOffset).applyQuaternion(this.group.quaternion).add(origin);
       this.lookAtHelper.position.copy(this.eyesPosition);
       this.lookAtHelper.lookAt(this.lookAtTarget);
       this.targetQuaternion.copy(this.lookAtHelper.quaternion);
