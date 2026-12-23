@@ -45,8 +45,8 @@
             <div class="settings__rows">
               <label class="settings__row">
                 <div class="settings__text">
-                  <b>Longueur max</b>
-                  <small>Twitch coupe à 500 caractères</small>
+                  <b>Taille max des réponses</b>
+                  <small>En caractères, Twitch coupe au-delà de 500</small>
                 </div>
                 <input v-model.number="maxChar" type="number" min="50" max="500" class="settings__field settings__field--number" />
               </label>
@@ -150,7 +150,7 @@ export default defineComponent({
       return this.user.channels.includes(this.user.login) ? this.user.login : (this.user.channels[0] ?? "");
     },
     overlayUrl(): string {
-      return `${window.location.host}/${this.channel}`;
+      return `${window.location.protocol}//${window.location.host}/${this.channel}`;
     },
   },
   async mounted(): Promise<void> {
