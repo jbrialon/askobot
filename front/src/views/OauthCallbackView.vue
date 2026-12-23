@@ -22,7 +22,7 @@
           <code class="callback__code"><span class="callback__bang">!</span>askowbot salut, tu m'entends ?</code>
           <p class="callback__text">Ensuite, choisis ses commandes et place-le sur ton stream.</p>
           <div class="callback__actions">
-            <RouterLink :to="{ name: 'dashboard' }" class="button">Personnaliser mon overlay</RouterLink>
+            <RouterLink :to="{ name: 'settings' }" class="button">Personnaliser mon overlay</RouterLink>
             <RouterLink :to="{ name: 'home' }" class="link">Voir les commandes</RouterLink>
           </div>
         </div>

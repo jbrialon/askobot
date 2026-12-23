@@ -101,7 +101,7 @@
     <!-- <HomeChatInput class="home__chat" /> -->
 
     <nav class="home__footer" aria-label="Liens">
-      <RouterLink :to="{ name: 'dashboard' }" class="home__footer-link">Se connecter</RouterLink>
+      <RouterLink :to="{ name: 'settings' }" class="home__footer-link">Se connecter</RouterLink>
     </nav>
   </main>
 </template>

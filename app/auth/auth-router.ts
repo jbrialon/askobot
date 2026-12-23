@@ -11,7 +11,7 @@ const loginRedirectUri = `${process.env["APP_URL"]}/api/auth/callback`;
 type LoginError = "denied" | "failed" | "not-registered";
 
 function redirectWithError(res: Response, error: LoginError): void {
-  res.redirect(`/dashboard?error=${error}`);
+  res.redirect(`/settings?error=${error}`);
 }
 
 router.get("/login", (req, res) => {
@@ -75,7 +75,7 @@ router.get("/callback", async (req, res) => {
       }
       req.session.twitchId = twitchId;
       req.session.twitchLogin = twitchLogin;
-      req.session.save(() => res.redirect("/dashboard"));
+      req.session.save(() => res.redirect("/settings"));
     });
   } catch (loginError) {
     console.error("[Auth] Login failed:", loginError);

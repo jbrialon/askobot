@@ -3,23 +3,16 @@
     <div class="dashboard__box">
       <h1>Dashboard</h1>
 
-      <p v-if="status === 'loading'">Chargement...</p>
+      <p v-if="!user">Chargement...</p>
 
-      <div v-else-if="status === 'logged-out'">
-        <p v-if="errorMessage" class="dashboard__error">{{ errorMessage }}</p>
-        <a href="/api/auth/login" class="button">Se connecter avec Twitch</a>
-        <RouterLink v-if="error === 'not-registered'" :to="{ name: 'oauth' }" class="button">Ajouter Askobot à ma chaîne</RouterLink>
-      </div>
-
-      <div v-else-if="user">
+      <div v-else>
         <p>
-          Connecté en tant que <strong>{{ user.login }}</strong>
-          <span v-if="user.isAdmin">(admin)</span>
+          Connecté en tant que <strong>{{ user.login }}</strong> (admin)
         </p>
         <ul class="dashboard__channels">
           <li v-for="channel in user.channels" :key="channel">{{ channel }}</li>
         </ul>
-        <button type="button" class="button" @click="logout">Se déconnecter</button>
+        <RouterLink :to="{ name: 'settings' }" class="button">Réglages</RouterLink>
       </div>
     </div>
   </main>
@@ -28,8 +21,6 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 
-type Status = "loading" | "logged-out" | "logged-in";
-
 interface DashboardUser {
   twitchId: string;
   login: string;
@@ -37,56 +28,27 @@ interface DashboardUser {
   channels: string[];
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  denied: "Connexion annulée sur Twitch.",
-  failed: "La connexion a échoué, réessaie.",
-  "not-registered": "Ta chaîne n'utilise pas encore Askobot.",
-};
-
 export default defineComponent({
   name: "DashboardView",
   data() {
     return {
-      status: "loading" as Status,
       user: null as DashboardUser | null,
     };
-  },
-  computed: {
-    error(): string {
-      const error = this.$route.query["error"];
-      return typeof error === "string" ? error : "";
-    },
-    errorMessage(): string {
-      return ERROR_MESSAGES[this.error] ?? "";
-    },
   },
   async mounted(): Promise<void> {
     try {
       const response = await fetch("/api/auth/me");
+      const user = response.ok ? ((await response.json()) as DashboardUser) : null;
 
-      if (response.ok) {
-        this.user = (await response.json()) as DashboardUser;
-        this.status = "logged-in";
-      } else if (response.status === 401) {
-        this.user = null;
-        this.status = "logged-out";
+      if (user?.isAdmin) {
+        this.user = user;
       } else {
-        this.user = null;
-        this.status = "logged-out";
+        this.$router.replace({ name: "settings" });
       }
     } catch (error) {
       console.error("Erreur lors de la récupération de l'utilisateur :", error);
-
-      this.user = null;
-      this.status = "logged-out";
+      this.$router.replace({ name: "settings" });
     }
-  },
-  methods: {
-    async logout(): Promise<void> {
-      await fetch("/api/auth/logout", { method: "POST" });
-      this.user = null;
-      this.status = "logged-out";
-    },
   },
 });
 </script>
@@ -110,14 +72,6 @@ export default defineComponent({
   margin: 0 0 18px;
   padding: 0 8px 14px;
   border-bottom: 1px solid var(--divider-color);
-  line-height: 19px;
-}
-
-.dashboard__error {
-  margin-bottom: 20px;
-  padding: 10px 12px;
-  border-left: 3px solid var(--orange-color);
-  background: rgb(232 100 60 / 0.1);
   line-height: 19px;
 }
 
