@@ -10,7 +10,7 @@ export default class Appear {
       wingFlapDegrees: 45,
       wingFlapCount: 2,
       antennasDelay: 0.175,
-      dropHeight: 0.6,
+      dropHeight: 0.25,
       dropDuration: 1.2,
       delay: 0.0, // general delay of the appear animation if we want to delay it a bit
     };
