@@ -134,6 +134,8 @@ const millisecondsUntilNextRun = (): number => {
  * Imports cards once now, then every night at IMPORT_HOUR
  */
 export const scheduleCardImport = async () => {
+  if (process.env["APP_ENV"] === "development" && existsSync(CARDS_FILE)) return;
+
   await runImport();
 
   setTimeout(() => {

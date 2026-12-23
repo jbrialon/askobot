@@ -1,7 +1,9 @@
 // Plays voices one after the other instead of cutting the current one
 export default class VoiceQueue {
-  constructor(playItem) {
+  constructor(playItem, onEmpty) {
     this.playItem = playItem;
+    // Called once the last voice has finished and nothing is waiting
+    this.onEmpty = onEmpty;
     this.items = [];
     this.isPlaying = false;
 
@@ -37,5 +39,6 @@ export default class VoiceQueue {
     }
 
     this.isPlaying = false;
+    this.onEmpty?.();
   }
 }

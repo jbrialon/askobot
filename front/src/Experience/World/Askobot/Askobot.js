@@ -10,6 +10,7 @@ import Antennas from "./animations/Antennas";
 import Appear from "./animations/Appear";
 import Blink from "./animations/Blink";
 import Dance from "./animations/Dance";
+import Disappear from "./animations/Disappear";
 import Dissolve from "./animations/Dissolve";
 import Excited from "./animations/Excited";
 import Looping from "./animations/Looping";
@@ -166,9 +167,18 @@ export default class Askobot {
     manager.on("anchor-change", () => {
       this.updateTargets();
     });
+    // Coming to the overlay hides it, leaving it brings it back
+    manager.on("overlay-change", (isOverlay) => {
+      if (isOverlay) {
+        this.hide();
+      } else if (!this.isVisible) {
+        this.play("appear");
+      }
+    });
     this.velocity = new THREE.Vector3();
 
     this.floatOffset = Math.random() * 10000;
+    this.isVisible = false;
   }
 
   updateTargets() {
@@ -220,6 +230,7 @@ export default class Askobot {
       appear: new Appear(this),
       blink: new Blink(this),
       dance: new Dance(this),
+      disappear: new Disappear(this),
       dissolve: new Dissolve(this),
       excited: new Excited(this),
       looping: new Looping(this),
@@ -232,7 +243,10 @@ export default class Askobot {
   }
 
   setVoice() {
-    this.voiceQueue = new VoiceQueue((voice) => this.speak(voice));
+    this.voiceQueue = new VoiceQueue(
+      (voice) => this.speak(voice),
+      () => this.disappearAfterVoices(),
+    );
 
     manager.on("audio-voice", (voice) => {
       this.voiceQueue.add(voice);
@@ -269,10 +283,34 @@ export default class Askobot {
       return;
     }
 
-    animation.play(options);
+    // Some animations give back their timeline, so a caller can wait for the end
+    return animation.play(options);
+  }
+
+  // On the overlay, leaves as soon as the last voice is done
+  disappearAfterVoices() {
+    if (!manager.isOverlay) return;
+
+    this.play("disappear");
+  }
+
+  // Fully gone and not drawn at all, until the next appear
+  hide() {
+    this.animations.appear.timeline?.kill();
+    this.animations.disappear.timeline?.kill();
+    this.animations.dissolve.timeline?.kill();
+    this.dissolveMaterial.uniforms.progress.value = 1;
+    this.group.visible = false;
+    this.isVisible = false;
   }
 
   async speak(voice) {
+    console.log("start speak");
+    // Hidden on the overlay until it talks, so it arrives first
+    if (!this.isVisible) {
+      await this.play("appear");
+    }
+
     // No audio when the voice generation failed on the server
     if (!voice.audioBuffer) {
       this.sounds.play("error");
@@ -281,9 +319,12 @@ export default class Askobot {
     }
 
     try {
+      console.log("actually talk");
       const finished = await this.sounds.playVoice(voice.audioBuffer, {
-        onStart: () => this.playVoiceAnimation(voice.content.animation),
+        // TODO: we would need to handle animation/emotions sent by AskOS
+        onStart: () => this.play("blink"),
       });
+      console.log("finish talk");
       if (finished) {
         this.play("blink");
         this.play("antennas");
@@ -464,7 +505,32 @@ export default class Askobot {
           this.play("blink", { ledIndex });
         });
       });
+
+      this.setTwitchDebug();
     }
+  }
+
+  setTwitchDebug() {
+    const folder = this.debug.ui.addFolder({ title: "Twitch", expanded: false });
+
+    folder.addButton({ title: "Simulate voice" }).on("click", async () => {
+      let audioBuffer = null;
+
+      const response = await fetch("/audio/voice/test.mp3");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+
+      let binary = "";
+      bytes.forEach((byte) => {
+        binary += String.fromCharCode(byte);
+      });
+      audioBuffer = btoa(binary);
+
+      manager.trigger("audio-voice", {
+        channel: manager.channel,
+        content: { message: "Simulated voice", emotion: "playful", animation: "talk" },
+        audioBuffer,
+      });
+    });
   }
 
   update() {

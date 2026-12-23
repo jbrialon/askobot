@@ -10,9 +10,10 @@ export default class Dissolve {
   }
 
   // "in" fills the robot in, "out" burns it away / no direction = toggle
-  play({ direction } = {}) {
+  play({ direction, ease } = {}) {
     const { progress } = this.askobot.dissolveMaterial.uniforms;
     const isGoingIn = direction ? direction === "in" : progress.value > 0.5;
+    const defaultEase = isGoingIn ? "power2.out" : "power2.in";
 
     this.timeline?.kill();
     this.timeline = gsap
@@ -20,7 +21,7 @@ export default class Dissolve {
       .fromTo(
         progress,
         { value: isGoingIn ? 1 : 0 },
-        { value: isGoingIn ? 0 : 1, duration: this.options.duration, ease: isGoingIn ? "power2.out" : "power2.in" },
+        { value: isGoingIn ? 0 : 1, duration: this.options.duration, ease: ease ?? defaultEase },
       );
   }
 

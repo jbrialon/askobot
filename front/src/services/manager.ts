@@ -22,6 +22,7 @@ export interface ManagerEvents {
   "grid-visible": [visible: boolean];
   "muted-change": [muted: boolean];
   "mobile-change": [isMobile: boolean];
+  "overlay-change": [isOverlay: boolean];
   "page-entered": [routeName: string]; // the page transition is over
   "anchor-change": [name: AnchorName, anchor: HTMLElement | null];
 }
@@ -41,6 +42,7 @@ class Manager extends EventEmitter {
   gridVisible = true;
   muted = true;
   isMobile = mobileQuery.matches;
+  isOverlay = false; // On the OBS overlay the robot stays hidden until it has something to say
   // HTML elements placing the robot on screen, null to use its default position and rotation
   anchors: Record<AnchorName, HTMLElement | null> = {
     position: null,
@@ -63,6 +65,11 @@ class Manager extends EventEmitter {
   setMuted(muted: boolean): void {
     this.muted = muted;
     this.trigger("muted-change", muted);
+  }
+
+  setOverlay(isOverlay: boolean): void {
+    this.isOverlay = isOverlay;
+    this.trigger("overlay-change", isOverlay);
   }
 
   setAnchor(name: AnchorName, anchor: HTMLElement | null): void {

@@ -9,14 +9,16 @@ export default class Appear {
       wingFlapDelay: 0.3,
       wingFlapDegrees: 45,
       wingFlapCount: 2,
+      antennasDelay: 0.175,
       dropHeight: 0.6,
       dropDuration: 1.2,
       delay: 0.0, // general delay of the appear animation if we want to delay it a bit
     };
   }
 
+  // Gives back a promise resolved on landing so speak() can wait for the robot to be there before talking
   play() {
-    if (this.timeline?.isActive()) return;
+    if (this.timeline?.isActive()) return this.landed;
 
     const { leds, wings, target, group, velocity } = this.askobot;
     const { wingsZ } = this.askobot.rest;
@@ -26,22 +28,29 @@ export default class Appear {
       led.material.emissiveIntensity = 0;
     });
 
+    // A voice can arrive while it's leaving, its end would hide the robot again
+    this.askobot.animations.disappear.timeline?.kill();
     this.askobot.animations.dissolve.timeline?.kill();
     this.askobot.dissolveMaterial.uniforms.progress.value = 1;
 
-    // Waits up high, the spring follows its target
     const restY = this.askobot.getDefaultPosition().y;
     const startY = restY + this.options.dropHeight;
     target.y = startY;
     group.position.y = startY;
+    group.visible = true;
+    this.askobot.isVisible = true;
     velocity.set(0, 0, 0);
 
-    // Looks from where it will land, so it doesn't tilt its head while coming down
     this.askobot.lookAtOrigin = this.askobot.getDefaultPosition();
 
     this.timeline = gsap.timeline({ delay: this.options.delay });
 
-    // Arrive: fills in while coming down into place
+    // Resolved when the drop ends, so speak() talks as soon as it lands instead of after the whole entrance
+    let resolveLanded;
+    this.landed = new Promise((resolve) => {
+      resolveLanded = resolve;
+    });
+
     this.timeline
       .addLabel("arrive", 0)
       .call(() => this.askobot.play("dissolve", { direction: "in" }), null, "arrive")
@@ -51,13 +60,12 @@ export default class Appear {
           y: restY,
           duration: this.options.dropDuration,
           ease: "power3.out",
+          onComplete: () => resolveLanded(),
         },
         "arrive",
       )
-      // Back to looking from where it is, a bit after the tween since the spring lands later than its target
       .call(() => (this.askobot.lookAtOrigin = null), null, this.options.dropDuration + 0.5);
 
-    // Wings flap while the robot fills in, and land back at rest
     const wingFlap = THREE.MathUtils.degToRad(this.options.wingFlapDegrees);
     wings.forEach((wing, wingIndex) => {
       const restZ = wingsZ[wingIndex];
@@ -76,6 +84,8 @@ export default class Appear {
       );
     });
 
+    this.timeline.call(() => this.askobot.play("antennas", { wiggles: 2 }), null, `arrive+=${this.options.antennasDelay}`);
+
     // Boot: LEDs flash on one after another, then settle
     this.timeline.addLabel("boot", dissolveDuration * 0.5);
     leds.forEach((led, ledIndex) => {
@@ -92,12 +102,14 @@ export default class Appear {
     // Ready: TODO make it say something -> but we need user interaction first
     this.timeline.addLabel("ready", dissolveDuration).call(
       () => {
+        console.log("end appear");
         // this.askobot.play("zoom");
-        this.askobot.play("antennas");
       },
       null,
       "ready",
     );
+
+    return this.landed;
   }
 
   setDebug(folder) {
@@ -118,6 +130,12 @@ export default class Appear {
       min: 1,
       max: 6,
       step: 1,
+    });
+    folder.addBinding(this.options, "antennasDelay", {
+      label: "antennas delay",
+      min: 0,
+      max: 2,
+      step: 0.05,
     });
     folder.addBinding(this.options, "delay", {
       label: "delay",

@@ -28,12 +28,14 @@ export default defineComponent({
   created() {
     // OBS plays sound without a click, and there is no audio button on the overlay
     manager.setMuted(false);
+    manager.setOverlay(true);
     manager.on("chat-history", this.onChatHistory);
     this.connect(this.$route.params["channel"]);
   },
   beforeUnmount() {
     manager.off("chat-history", this.onChatHistory);
     manager.disconnect();
+    manager.setOverlay(false);
   },
   methods: {
     connect(channel: string | string[] | undefined): void {
