@@ -18,6 +18,7 @@ export default class World {
 
       // We wait till the shaders are ready so the entrance starts on smooth frames
       await this.experience.renderer.compile();
+      this.grid.fadeIn();
 
       // On the overlay it only appears when it has something to say
       if (manager.isOverlay) {

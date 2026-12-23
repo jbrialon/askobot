@@ -17,6 +17,7 @@ import {
   modelWorldMatrix,
   modelWorldMatrixInverse,
 } from "three/tsl";
+import { gsap } from "gsap";
 import Experience from "../Experience";
 import manager from "@/services/manager";
 
@@ -31,6 +32,7 @@ export default class Grid {
       width: 200,
       depth: 100,
       positionY: -3.2,
+      mobilePositionY: -4.2,
       rotation: new THREE.Euler(0, -0.5, 0),
       cellSize: 0.5,
       cellThickness: 0.5,
@@ -133,6 +135,7 @@ export default class Grid {
       side: THREE.DoubleSide,
     });
     this.material.fog = false;
+    this.material.opacity = 0;
     this.material.positionNode = localPosition;
     this.material.colorNode = drawGrid();
   }
@@ -142,13 +145,29 @@ export default class Grid {
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     // The shader moves the vertices, so three can't tell when it's off screen
     this.mesh.frustumCulled = false;
-    this.mesh.position.y = this.options.positionY;
+    this.mesh.position.y = this.getPositionY();
     this.mesh.rotation.copy(this.options.rotation);
     this.mesh.visible = manager.gridVisible;
     this.scene.add(this.mesh);
 
     manager.on("grid-visible", (visible) => {
       this.mesh.visible = visible;
+    });
+    manager.on("mobile-change", () => {
+      this.mesh.position.y = this.getPositionY();
+    });
+  }
+
+  getPositionY() {
+    if (manager.isMobile) return this.options.mobilePositionY;
+    return this.options.positionY;
+  }
+
+  fadeIn() {
+    gsap.to(this.material, {
+      opacity: 1,
+      duration: 0.9,
+      ease: "power4.inOut",
     });
   }
 

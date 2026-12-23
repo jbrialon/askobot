@@ -33,6 +33,7 @@ export default class Askobot {
       defaultPosition: new THREE.Vector3(1.45, -0.5, -0.5),
       mobilePosition: new THREE.Vector3(0, -1.2, -2.0),
       defaultRotation: new THREE.Euler(0.0, -0.5, 0.0),
+      mobileRotation: new THREE.Euler(-0.1, -0.25, 0.0),
       // Closer to the camera than the robot, so it turns gently instead of showing its side
       lookAtDepth: 2,
       lookAtSpeed: 0.08,
@@ -120,7 +121,7 @@ export default class Askobot {
     this.dissolveParticles = new DissolveParticles(this);
 
     this.group = new THREE.Group();
-    this.group.rotation.copy(this.options.defaultRotation);
+    this.group.rotation.copy(this.getDefaultRotation());
     this.floatGroup = new THREE.Group();
 
     this.floatGroup.add(this.model);
@@ -152,10 +153,11 @@ export default class Askobot {
   }
 
   setMovement() {
+    this.mouse = null;
     this.target = this.getDefaultPosition();
     this.group.position.copy(this.target);
     this.lookAtTarget = this.getLookAtTarget();
-    this.defaultQuaternion = new THREE.Quaternion().setFromEuler(this.options.defaultRotation);
+    this.defaultQuaternion = new THREE.Quaternion().setFromEuler(this.getDefaultRotation());
     this.targetQuaternion = new THREE.Quaternion();
     this.lookAtHelper = new THREE.Object3D();
     this.eyesPosition = new THREE.Vector3();
@@ -174,16 +176,39 @@ export default class Askobot {
       } else if (!this.isVisible) {
         this.play("appear");
       }
+      this.updateTargets();
     });
+    this.setMouse();
     this.velocity = new THREE.Vector3();
 
     this.floatOffset = Math.random() * 10000;
     this.isVisible = false;
   }
 
+  setMouse() {
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+
+      this.mouse = { x: event.clientX, y: event.clientY };
+      this.lookAtTarget = this.getLookAtTarget();
+    });
+
+    // Leaving the window, it goes back to its anchor
+    document.documentElement.addEventListener("mouseleave", () => {
+      this.mouse = null;
+      this.lookAtTarget = this.getLookAtTarget();
+    });
+  }
+
   updateTargets() {
     this.target.copy(this.getDefaultPosition());
+    this.defaultQuaternion.setFromEuler(this.getDefaultRotation());
     this.lookAtTarget = this.getLookAtTarget();
+  }
+
+  getDefaultRotation() {
+    if (manager.isMobile) return this.options.mobileRotation;
+    return this.options.defaultRotation;
   }
 
   getDefaultPosition() {
@@ -195,15 +220,24 @@ export default class Askobot {
 
   getLookAtTarget() {
     const anchor = manager.anchors.lookAt;
+    const depth = this.options.lookAtDepth;
+
+    if (this.mouse && !manager.isOverlay) {
+      return this.getScreenPoint(this.mouse.x, this.mouse.y, depth);
+    }
+
     if (manager.isMobile || !anchor) return null;
-    return this.getAnchorPoint(anchor, this.options.lookAtDepth);
+    return this.getAnchorPoint(anchor, depth);
   }
 
-  // Places the robot behind the HTML anchor, turns its screen position into a 3D position
+  // Places the robot behind the HTML anchor
   getAnchorPoint(anchor, depth) {
     const bounds = anchor.getBoundingClientRect();
-    const screenX = bounds.left + bounds.width / 2;
-    const screenY = bounds.top + bounds.height / 2;
+    return this.getScreenPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, depth);
+  }
+
+  // Turns a position on screen, in pixels, into a 3D position at the given depth
+  getScreenPoint(screenX, screenY, depth) {
     const camera = this.camera.instance;
     camera.updateMatrixWorld();
 
@@ -211,7 +245,7 @@ export default class Askobot {
     const viewportX = (screenX / window.innerWidth) * 2 - 1;
     const viewportY = -(screenY / window.innerHeight) * 2 + 1;
 
-    // A point under the anchor somewhere in the scene, then the line from the camera through it
+    // A point under that pixel somewhere in the scene, then the line from the camera through it
     const pointInScene = new THREE.Vector3(viewportX, viewportY, 0.5).unproject(camera);
     const direction = pointInScene.sub(camera.position).normalize();
 

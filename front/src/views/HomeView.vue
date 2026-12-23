@@ -7,86 +7,91 @@
         viewers utilisent leurs points de chaîne.
       </p>
 
-      <p v-if="status === 'loading'" class="home__status">Chargement des commandes...</p>
-      <p v-else-if="status === 'error'" class="home__status home__status--error">Impossible de charger les commandes.</p>
-
-      <div v-else class="home__grid">
-        <div class="home__column">
-          <div class="home__group">
-            <h2 class="home__label">Discuter · {{ groupedCommands.discuter.length }}</h2>
-            <button
-              v-for="command in groupedCommands.discuter"
-              :key="command.name"
-              type="button"
-              class="home__command"
-              :class="{ 'is-selected': isSelected(chatExamples[0]) }"
-              @click="selectCommand(command.name)"
-            >
-              <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
-              <span class="home__description">{{ command.description }}</span>
-              <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
-            </button>
-
-            <p class="home__hint">Demande-lui, par exemple</p>
-            <ul class="home__examples">
-              <li v-for="example in chatExamples" :key="example.question">
-                <button
-                  type="button"
-                  class="home__example"
-                  :class="{ 'is-selected': isSelected(example) }"
-                  @click="selectedExample = example"
-                >
-                  « {{ example.label }} »
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
+      <Transition name="lift" mode="out-in">
+        <div v-if="status === 'loading'" class="home__status home__status--loading" role="status">
+          <SnakeLoader />
+          Chargement des commandes...
         </div>
+        <p v-else-if="status === 'error'" class="home__status home__status--error">Impossible de charger les commandes.</p>
 
-        <div class="home__column">
-          <div class="home__group">
-            <h2 class="home__label">Cartes Battlegrounds · {{ groupedCommands.cartes.length }}</h2>
-            <ul class="home__list home__list--columns">
-              <li v-for="command in groupedCommands.cartes" :key="command.name">
-                <button
-                  type="button"
-                  class="home__command"
-                  :class="{ 'is-selected': isSelected(commandExamples[command.name]) }"
-                  @click="selectCommand(command.name)"
-                >
-                  <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
-                  <span class="home__description">{{ command.description }}</span>
-                  <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
-                </button>
-              </li>
-            </ul>
+        <div v-else class="home__grid">
+          <div class="home__column">
+            <div class="home__group">
+              <h2 class="home__label">Discuter · {{ groupedCommands.discuter.length }}</h2>
+              <button
+                v-for="command in groupedCommands.discuter"
+                :key="command.name"
+                type="button"
+                class="home__command"
+                :class="{ 'is-selected': isSelected(chatExamples[0]) }"
+                @click="selectCommand(command.name)"
+              >
+                <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
+                <span class="home__description">{{ command.description }}</span>
+                <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
+              </button>
+
+              <p class="home__hint">Demande-lui, par exemple</p>
+              <ul class="home__examples">
+                <li v-for="example in chatExamples" :key="example.question">
+                  <button
+                    type="button"
+                    class="home__example"
+                    :class="{ 'is-selected': isSelected(example) }"
+                    @click="selectedExample = example"
+                  >
+                    « {{ example.label }} »
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
           </div>
 
-          <div class="home__group">
-            <h2 class="home__label">Infos · {{ groupedCommands.infos.length }}</h2>
-            <ul class="home__list home__list--columns">
-              <li v-for="command in groupedCommands.infos" :key="command.name">
-                <button
-                  type="button"
-                  class="home__command"
-                  :class="{ 'is-selected': isSelected(commandExamples[command.name]) }"
-                  @click="selectCommand(command.name)"
-                >
-                  <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
-                  <span class="home__description">{{ command.description }}</span>
-                  <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
-                </button>
-              </li>
-            </ul>
-          </div>
+          <div class="home__column">
+            <div class="home__group">
+              <h2 class="home__label">Cartes Battlegrounds · {{ groupedCommands.cartes.length }}</h2>
+              <ul class="home__list home__list--columns">
+                <li v-for="command in groupedCommands.cartes" :key="command.name">
+                  <button
+                    type="button"
+                    class="home__command"
+                    :class="{ 'is-selected': isSelected(commandExamples[command.name]) }"
+                    @click="selectCommand(command.name)"
+                  >
+                    <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
+                    <span class="home__description">{{ command.description }}</span>
+                    <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
 
-          <p class="home__legend">
-            <span class="home__legend-click">Clique une commande pour voir un exemple // </span>[ ] optionnel // &lt; &gt; obligatoire
-          </p>
+            <div class="home__group">
+              <h2 class="home__label">Infos · {{ groupedCommands.infos.length }}</h2>
+              <ul class="home__list home__list--columns">
+                <li v-for="command in groupedCommands.infos" :key="command.name">
+                  <button
+                    type="button"
+                    class="home__command"
+                    :class="{ 'is-selected': isSelected(commandExamples[command.name]) }"
+                    @click="selectCommand(command.name)"
+                  >
+                    <code class="home__name">!{{ command.name }} {{ command.usage }}</code>
+                    <span class="home__description">{{ command.description }}</span>
+                    <span v-if="command.aliases.length" class="home__aliases">alias: {{ formatAliases(command.aliases) }}</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <p class="home__legend">
+              <span class="home__legend-click">Clique une commande pour voir un exemple // </span>[ ] optionnel // &lt; &gt; obligatoire
+            </p>
+          </div>
         </div>
-      </div>
+      </Transition>
     </section>
 
     <aside class="home__talk">
@@ -105,6 +110,7 @@
 import { defineComponent } from "vue";
 import HomePreview from "@/components/home/HomePreview.vue";
 import HomeChatInput from "@/components/home/HomeChatInput.vue";
+import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 import { chatExamples, commandExamples, commandGroups, type ChatExample, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
 import manager from "@/services/manager";
@@ -116,6 +122,7 @@ export default defineComponent({
   components: {
     HomePreview,
     HomeChatInput,
+    SnakeLoader,
   },
   data() {
     return {
@@ -235,6 +242,14 @@ export default defineComponent({
 .home__intro strong {
   color: var(--ink-color);
   font-weight: 700;
+}
+
+.home__status--loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  color: var(--muted-dark-color);
 }
 
 .home__status--error {

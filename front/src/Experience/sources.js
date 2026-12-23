@@ -7,7 +7,7 @@ export default [
   {
     name: "envMap",
     type: "hdrTexture",
-    path: "/textures/large_corridor_1k.hdr",
+    path: "/textures/large_corridor_256.hdr",
   },
   {
     name: "zoom",
