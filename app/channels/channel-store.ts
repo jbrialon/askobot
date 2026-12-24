@@ -1,5 +1,5 @@
 import { dbPool } from "../database/index.ts";
-import type { Channel, ChannelRow, ChannelStatus } from "./types.ts";
+import type { Channel, ChannelRow, ChannelSettings, ChannelStatus } from "./types.ts";
 
 const RELOAD_INTERVAL = 5 * 60 * 1000;
 
@@ -14,6 +14,7 @@ function toChannel(row: ChannelRow): Channel {
     discordGuilds: row.discord_guilds,
     discordNotifications: row.discord_notifications,
     overlay: row.overlay,
+    overlayHidden: row.overlay_hidden,
     createdAt: row.created_at,
   };
 }
@@ -86,6 +87,16 @@ class ChannelStore {
 
   async setStatus(twitchId: string, status: ChannelStatus): Promise<Channel | undefined> {
     const { rows } = await dbPool.query<ChannelRow>("UPDATE channels SET status = $2 WHERE twitch_id = $1 RETURNING *", [twitchId, status]);
+    const row = rows[0];
+    return row ? this.replaceInCache(row) : undefined;
+  }
+
+  async updateSettings(twitchId: string, settings: ChannelSettings): Promise<Channel | undefined> {
+    const { rows } = await dbPool.query<ChannelRow>(
+      `UPDATE channels SET max_char = $2, battletag = $3, disabled_categories = $4, overlay_hidden = $5
+       WHERE twitch_id = $1 RETURNING *`,
+      [twitchId, settings.maxChar, settings.battletag, settings.disabledCategories, settings.overlayHidden],
+    );
     const row = rows[0];
     return row ? this.replaceInCache(row) : undefined;
   }

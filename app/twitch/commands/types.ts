@@ -9,7 +9,8 @@ export interface CommandResponse {
 }
 
 // A channel can turn off a whole category, e.g. "battlegrounds" for a streamer who doesn't play it
-export type CommandCategory = "general" | "battlegrounds";
+export const COMMAND_CATEGORIES = ["general", "battlegrounds"] as const;
+export type CommandCategory = (typeof COMMAND_CATEGORIES)[number];
 
 export interface CommandHandler {
   name: string;

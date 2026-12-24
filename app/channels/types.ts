@@ -28,8 +28,11 @@ export interface Channel {
   discordGuilds: string[];
   discordNotifications: DiscordNotifications | null;
   overlay: ChannelOverlay | null; // null means the default position from the CSS
+  overlayHidden: boolean;
   createdAt: Date;
 }
+
+export type ChannelSettings = Pick<Channel, "maxChar" | "battletag" | "disabledCategories" | "overlayHidden">;
 
 // Same thing as it comes out of Postgres, with snake_case columns
 export interface ChannelRow {
@@ -42,5 +45,6 @@ export interface ChannelRow {
   discord_guilds: string[];
   discord_notifications: DiscordNotifications | null;
   overlay: ChannelOverlay | null;
+  overlay_hidden: boolean;
   created_at: Date;
 }

@@ -17,9 +17,9 @@
           </div>
         </div>
 
-        <div v-else-if="user">
+        <form v-else-if="user" @submit.prevent="save">
           <header class="settings__header">
-            <p class="label">Tableau de bord · {{ channel }}</p>
+            <p class="label">Tableau de bord // {{ channel }}</p>
             <h1 class="title settings__title">Réglages d'Askobot</h1>
             <RouterLink v-if="user.isAdmin" :to="{ name: 'dashboard' }" class="settings__admin">
               <span class="settings__admin-square"></span>
@@ -35,7 +35,7 @@
                   <b>Battlegrounds</b>
                   <small>!card, !hero, !buddy, !bgrank, !patch…</small>
                 </div>
-                <input v-model="battlegrounds" type="checkbox" class="settings__check" />
+                <input v-model="form.battlegrounds" type="checkbox" class="settings__check" />
               </label>
             </div>
           </section>
@@ -48,14 +48,14 @@
                   <b>Taille max des réponses</b>
                   <small>En caractères, Twitch coupe au-delà de 500</small>
                 </div>
-                <input v-model.number="maxChar" type="number" min="50" max="500" class="settings__field settings__field--number" />
+                <input v-model.number="form.maxChar" type="number" min="50" max="500" class="settings__field settings__field--number" />
               </label>
               <label class="settings__row">
                 <div class="settings__text">
                   <b>Battletag</b>
                   <small>Utilisé par !bgrank sans argument</small>
                 </div>
-                <input v-model.trim="battletag" type="text" placeholder="Pseudo" class="settings__field settings__field--battletag" />
+                <input v-model.trim="form.battletag" type="text" placeholder="Pseudo" class="settings__field settings__field--battletag" />
               </label>
             </div>
           </section>
@@ -78,7 +78,7 @@
                   <b>Masqué par défaut</b>
                   <small>Il n'apparaît que quand un viewer utilise la récompense de points de chaîne, parle, puis repart</small>
                 </div>
-                <input v-model="visibleByDefault" type="checkbox" class="settings__check" />
+                <input v-model="form.overlayHidden" type="checkbox" class="settings__check" />
               </label>
               <div class="settings__row">
                 <div class="settings__text">
@@ -92,9 +92,9 @@
 
           <footer class="settings__footer">
             <button type="button" class="settings__logout" @click="logout">Se déconnecter</button>
-            <button type="button" class="button settings__wide">Enregistrer</button>
+            <button type="submit" class="button settings__wide" :disabled="saveStatus === 'saving'">{{ saveLabel }}</button>
           </footer>
-        </div>
+        </form>
       </Transition>
     </section>
   </main>
@@ -105,12 +105,27 @@ import { defineComponent } from "vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 
 type Status = "loading" | "logged-out" | "logged-in";
+type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 interface SettingsUser {
   twitchId: string;
   login: string;
   isAdmin: boolean;
   channels: string[];
+}
+
+interface SettingsForm {
+  battlegrounds: boolean;
+  maxChar: number;
+  battletag: string;
+  overlayHidden: boolean;
+}
+
+interface ChannelSettings {
+  maxChar: number;
+  battletag: string | null;
+  disabledCategories: string[];
+  overlayHidden: boolean;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -128,10 +143,14 @@ export default defineComponent({
     return {
       status: "loading" as Status,
       user: null as SettingsUser | null,
-      battlegrounds: true,
-      maxChar: 300,
-      battletag: "",
-      visibleByDefault: true,
+      form: {
+        battlegrounds: true,
+        maxChar: 300,
+        battletag: "",
+        overlayHidden: false,
+      } as SettingsForm,
+      otherDisabledCategories: [] as string[],
+      saveStatus: "idle" as SaveStatus,
       copied: false,
     };
   },
@@ -149,6 +168,15 @@ export default defineComponent({
       }
       return this.user.channels.includes(this.user.login) ? this.user.login : (this.user.channels[0] ?? "");
     },
+    saveLabel(): string {
+      const labels: Record<SaveStatus, string> = {
+        idle: "Enregistrer",
+        saving: "Enregistrement...",
+        saved: "Enregistré",
+        error: "Échec, réessayer",
+      };
+      return labels[this.saveStatus];
+    },
     overlayUrl(): string {
       return `${window.location.protocol}//${window.location.host}/${this.channel}`;
     },
@@ -159,6 +187,7 @@ export default defineComponent({
 
       if (response.ok) {
         this.user = (await response.json()) as SettingsUser;
+        await this.loadSettings();
         this.status = "logged-in";
       } else {
         this.status = "logged-out";
@@ -178,6 +207,50 @@ export default defineComponent({
         }, 1500);
       } catch (error) {
         console.error("Impossible de copier l'URL :", error);
+      }
+    },
+    async loadSettings(): Promise<void> {
+      const response = await fetch(`/api/settings/${encodeURIComponent(this.channel)}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      this.applySettings((await response.json()) as ChannelSettings);
+    },
+    applySettings(settings: ChannelSettings): void {
+      this.otherDisabledCategories = settings.disabledCategories.filter((category) => category !== "battlegrounds");
+      this.form = {
+        battlegrounds: !settings.disabledCategories.includes("battlegrounds"),
+        maxChar: settings.maxChar,
+        battletag: settings.battletag ?? "",
+        overlayHidden: settings.overlayHidden,
+      };
+    },
+    async save(): Promise<void> {
+      const settings: ChannelSettings = {
+        maxChar: this.form.maxChar,
+        battletag: this.form.battletag || null,
+        disabledCategories: this.form.battlegrounds ? this.otherDisabledCategories : this.otherDisabledCategories.concat("battlegrounds"),
+        overlayHidden: this.form.overlayHidden,
+      };
+      this.saveStatus = "saving";
+
+      try {
+        const response = await fetch(`/api/settings/${encodeURIComponent(this.channel)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(settings),
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        this.applySettings((await response.json()) as ChannelSettings);
+        this.saveStatus = "saved";
+        window.setTimeout(() => {
+          this.saveStatus = "idle";
+        }, 2000);
+      } catch (error) {
+        console.error("Impossible d'enregistrer les réglages :", error);
+        this.saveStatus = "error";
       }
     },
     async logout(): Promise<void> {
@@ -419,6 +492,11 @@ export default defineComponent({
   width: 226px;
   min-height: 38px;
   cursor: pointer;
+}
+
+.settings__wide:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .settings__wide--ink {

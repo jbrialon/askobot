@@ -26,6 +26,7 @@ import channelsRouter from "./app/twitch/channels-router.ts";
 // Dashboard login
 import sessionMiddleware from "./app/auth/session.ts";
 import authRouter from "./app/auth/auth-router.ts";
+import settingsRouter from "./app/settings/settings-router.ts";
 
 // Discord
 import discordBot from "./app/discord/discord-bot.ts";
@@ -74,6 +75,9 @@ async function startServer() {
 
   // Routes for the login
   app.use("/api/auth", sessionMiddleware, authRouter);
+
+  // Routes for the streamer settings page
+  app.use("/api/settings", sessionMiddleware, settingsRouter);
 
   // Route for oAuth token
   app.post("/oauth-token", oAuthTokenMiddleWare);

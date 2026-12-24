@@ -29,6 +29,7 @@ export async function setupDatabase() {
     discord_guilds TEXT[] NOT NULL DEFAULT '{}',
     discord_notifications JSONB,
     overlay JSONB,
+    overlay_hidden BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   `);
 
