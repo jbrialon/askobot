@@ -9,6 +9,7 @@
     <RobotAnchor name="position" />
     <RobotAnchor name="lookAt" />
 
+    <SiteFooter v-if="hasBackground" />
     <AudioButton v-if="hasBackground" />
   </div>
 </template>
@@ -17,6 +18,7 @@
 import { defineComponent } from "vue";
 import AudioButton from "@/components/ui/AudioButton.vue";
 import RobotAnchor from "@/components/ui/RobotAnchor.vue";
+import SiteFooter from "@/components/ui/SiteFooter.vue";
 import manager from "@/services/manager";
 
 export default defineComponent({
@@ -24,6 +26,7 @@ export default defineComponent({
   components: {
     AudioButton,
     RobotAnchor,
+    SiteFooter,
   },
   computed: {
     // Stays transparent until the first route is known, so OBS never flashes grey

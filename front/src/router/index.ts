@@ -37,9 +37,19 @@ const router = createRouter({
       component: () => import("@/views/SettingsView.vue"),
     },
     {
-      path: "/dashboard",
-      name: "dashboard",
-      component: () => import("@/views/DashboardView.vue"),
+      path: "/settings/position",
+      name: "settings-position",
+      component: () => import("@/views/SettingsPositionView.vue"),
+    },
+    {
+      path: "/settings/tutorial",
+      name: "settings-tutorial",
+      component: () => import("@/views/SettingsTutorialView.vue"),
+    },
+    {
+      path: "/settings/admin",
+      name: "settings-admin",
+      component: () => import("@/views/SettingsAdminView.vue"),
     },
     {
       path: "/:channel",

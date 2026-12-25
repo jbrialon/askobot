@@ -99,10 +99,6 @@
     </aside>
 
     <!-- <HomeChatInput class="home__chat" /> -->
-
-    <nav class="home__footer" aria-label="Liens">
-      <RouterLink :to="{ name: 'settings' }" class="home__footer-link">Se connecter</RouterLink>
-    </nav>
   </main>
 </template>
 
@@ -394,34 +390,6 @@ export default defineComponent({
   font-size: 11px;
 }
 
-.home__footer {
-  position: fixed;
-  bottom: 26px;
-  left: 40px;
-  z-index: var(--z-ui);
-  font-size: 11px;
-}
-
-.home__footer-link {
-  display: inline-block;
-  padding: 6px 8px;
-  border-radius: 3px;
-  color: var(--muted-dark-color);
-  text-decoration: none;
-}
-
-.home__footer-link:hover {
-  background: rgb(255 255 255 / 0.6);
-  color: var(--ink-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.home__footer-link:focus-visible {
-  outline: 2px solid var(--orange-color);
-  outline-offset: 1px;
-}
-
 @media (max-width: 767px) {
   .home__box {
     top: 16px;
@@ -457,11 +425,6 @@ export default defineComponent({
 
   .home__column > .home__legend {
     text-align: left;
-  }
-
-  .home__footer {
-    bottom: 20px;
-    left: 8px;
   }
 }
 </style>

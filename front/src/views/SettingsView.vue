@@ -21,7 +21,7 @@
           <header class="settings__header">
             <p class="label">Tableau de bord // {{ channel }}</p>
             <h1 class="title settings__title">Réglages d'Askobot</h1>
-            <RouterLink v-if="user.isAdmin" :to="{ name: 'dashboard' }" class="settings__admin">
+            <RouterLink v-if="user.isAdmin" :to="{ name: 'settings-admin' }" class="settings__admin">
               <span class="settings__admin-square"></span>
               Admin
             </RouterLink>
@@ -63,7 +63,7 @@
           <section class="settings__section">
             <h2 class="label settings__label settings__label--split">
               Overlay OBS
-              <a href="#" class="settings__tutorial">Comment l'ajouter dans OBS ↗</a>
+              <RouterLink :to="{ name: 'settings-tutorial' }" class="settings__tutorial">Comment l'ajouter dans OBS ↗</RouterLink>
             </h2>
             <div class="settings__rows">
               <div class="settings__row">
@@ -85,7 +85,9 @@
                   <b>Position et taille</b>
                   <small>Choisir la position d'Askobot sur l'Overlay</small>
                 </div>
-                <button type="button" class="button settings__wide settings__wide--ink">Placer Askobot</button>
+                <RouterLink :to="{ name: 'settings-position' }" class="button settings__wide settings__wide--ink"
+                  >Placer Askobot</RouterLink
+                >
               </div>
             </div>
           </section>
@@ -103,16 +105,10 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
+import { useDashboardStore, type DashboardUser } from "@/stores/dashboard";
 
 type Status = "loading" | "logged-out" | "logged-in";
 type SaveStatus = "idle" | "saving" | "saved" | "error";
-
-interface SettingsUser {
-  twitchId: string;
-  login: string;
-  isAdmin: boolean;
-  channels: string[];
-}
 
 interface SettingsForm {
   battlegrounds: boolean;
@@ -142,7 +138,6 @@ export default defineComponent({
   data() {
     return {
       status: "loading" as Status,
-      user: null as SettingsUser | null,
       form: {
         battlegrounds: true,
         maxChar: 300,
@@ -155,18 +150,21 @@ export default defineComponent({
     };
   },
   computed: {
+    dashboard(): ReturnType<typeof useDashboardStore> {
+      return useDashboardStore();
+    },
+    user(): DashboardUser | null {
+      return this.dashboard.user;
+    },
+    channel(): string {
+      return this.dashboard.channel;
+    },
     error(): string {
       const error = this.$route.query["error"];
       return typeof error === "string" ? error : "";
     },
     errorMessage(): string {
       return ERROR_MESSAGES[this.error] ?? "";
-    },
-    channel(): string {
-      if (!this.user) {
-        return "";
-      }
-      return this.user.channels.includes(this.user.login) ? this.user.login : (this.user.channels[0] ?? "");
     },
     saveLabel(): string {
       const labels: Record<SaveStatus, string> = {
@@ -183,10 +181,9 @@ export default defineComponent({
   },
   async mounted(): Promise<void> {
     try {
-      const response = await fetch("/api/auth/me");
+      const user = await this.dashboard.loadUser();
 
-      if (response.ok) {
-        this.user = (await response.json()) as SettingsUser;
+      if (user) {
         await this.loadSettings();
         this.status = "logged-in";
       } else {
@@ -254,8 +251,7 @@ export default defineComponent({
       }
     },
     async logout(): Promise<void> {
-      await fetch("/api/auth/logout", { method: "POST" });
-      this.user = null;
+      await this.dashboard.logout();
       this.status = "logged-out";
     },
   },

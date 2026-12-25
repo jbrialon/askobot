@@ -2,10 +2,40 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import channelStore from "../channels/channel-store.ts";
 import type { Channel, ChannelSettings } from "../channels/types.ts";
-import { getManagedChannels, requireLogin } from "../auth/access.ts";
+import { getManagedChannels, requireAdmin, requireLogin } from "../auth/access.ts";
+import { apiClient } from "../twitch/auth-clients.ts";
 import { COMMAND_CATEGORIES } from "../twitch/commands/types.ts";
 
 const router = Router();
+
+// Use twurple api to get twitch avatars
+async function fetchAvatars(twitchIds: string[]): Promise<Map<string, string>> {
+  try {
+    const users = await apiClient.users.getUsersByIds(twitchIds);
+    return new Map(users.map((user) => [user.id, user.profilePictureUrl]));
+  } catch (error) {
+    console.error("[Settings] Could not fetch the Twitch avatars:", error);
+    return new Map();
+  }
+}
+
+// Every channel, pending ones included, for the admin list
+router.get("/admin/channels", requireLogin, requireAdmin, async (_req, res) => {
+  const channels = channelStore.getAll();
+  const avatars = await fetchAvatars(channels.map((channel) => channel.twitchId));
+
+  res.json(
+    channels.map((channel) => ({
+      login: channel.twitchLogin,
+      avatarUrl: avatars.get(channel.twitchId) ?? null,
+      createdAt: channel.createdAt,
+      status: channel.status,
+      battlegrounds: !channel.disabledCategories.includes("battlegrounds"),
+      maxChar: channel.maxChar,
+      battletag: channel.battletag,
+    })),
+  );
+});
 
 const settingsSchema = z.object({
   maxChar: z.number().int().min(50).max(500),
