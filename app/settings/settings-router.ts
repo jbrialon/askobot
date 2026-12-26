@@ -49,6 +49,21 @@ const settingsSchema = z.object({
   overlayHidden: z.boolean(),
 });
 
+const anchorSchema = z.object({
+  right: z.number().min(0).max(100),
+  bottom: z.number().min(0).max(100),
+});
+
+const placementSchema = z.object({
+  overlay: z
+    .object({
+      position: anchorSchema,
+      lookAt: anchorSchema,
+      scale: z.number().min(0.5).max(2).optional(),
+    })
+    .nullable(),
+});
+
 function toSettings(channel: Channel): ChannelSettings {
   return {
     maxChar: channel.maxChar,
@@ -97,6 +112,29 @@ router.put("/:channel", requireLogin, async (req, res) => {
   } catch (error) {
     console.error("[Settings] Could not save the settings:", error);
     res.status(500).json({ error: "Could not save the settings" });
+  }
+});
+
+router.put("/:channel/placement", requireLogin, async (req, res) => {
+  const channel = findManagedChannel(req, res);
+  if (!channel) return;
+
+  const parsed = placementSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid placement", issues: parsed.error.issues });
+    return;
+  }
+
+  try {
+    const updatedChannel = await channelStore.updateOverlay(channel.twitchId, parsed.data.overlay);
+    if (!updatedChannel) {
+      res.status(404).json({ error: "Unknown channel" });
+      return;
+    }
+    res.json({ overlay: updatedChannel.overlay });
+  } catch (error) {
+    console.error("[Settings] Could not save the placement:", error);
+    res.status(500).json({ error: "Could not save the placement" });
   }
 });
 

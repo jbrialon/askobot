@@ -60,7 +60,10 @@ export default class Appear {
           y: restY,
           duration: this.options.dropDuration,
           ease: "power3.out",
-          onComplete: () => resolveLanded(),
+          onComplete: () => {
+            this.askobot.updateTargets();
+            resolveLanded();
+          },
         },
         "arrive",
       )

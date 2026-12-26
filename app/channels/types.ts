@@ -14,6 +14,7 @@ export interface OverlayAnchor {
 export interface ChannelOverlay {
   position: OverlayAnchor;
   lookAt: OverlayAnchor;
+  scale?: number | undefined;
 }
 
 export type ChannelStatus = "pending" | "approved";

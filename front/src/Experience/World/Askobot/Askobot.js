@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { gsap } from "gsap";
 import Experience from "../../Experience";
 import manager from "@/services/manager";
 import DissolveMaterial from "./DissolveMaterial";
@@ -156,6 +157,7 @@ export default class Askobot {
     this.mouse = null;
     this.target = this.getDefaultPosition();
     this.group.position.copy(this.target);
+    this.group.scale.setScalar(this.getDefaultScale());
     this.lookAtTarget = this.getLookAtTarget();
     this.defaultQuaternion = new THREE.Quaternion().setFromEuler(this.getDefaultRotation());
     this.targetQuaternion = new THREE.Quaternion();
@@ -169,9 +171,13 @@ export default class Askobot {
     manager.on("anchor-change", () => {
       this.updateTargets();
     });
-    // Coming to the overlay hides it, leaving it brings it back
-    manager.on("overlay-change", (isOverlay) => {
-      if (isOverlay) {
+    manager.on("placement-change", () => {
+      this.updateTargets();
+      this.updateScale();
+    });
+    // Coming to a hidden overlay hides it, leaving it brings it back
+    manager.on("overlay-change", () => {
+      if (manager.isHiddenByDefault) {
         this.hide();
       } else if (!this.isVisible) {
         this.play("appear");
@@ -206,6 +212,18 @@ export default class Askobot {
     this.lookAtTarget = this.getLookAtTarget();
   }
 
+  updateScale() {
+    const scale = this.getDefaultScale();
+
+    // Nobody sees it change when it's hidden
+    if (!this.isVisible) {
+      gsap.killTweensOf(this.group.scale);
+      this.group.scale.setScalar(scale);
+      return;
+    }
+    gsap.to(this.group.scale, { x: scale, y: scale, z: scale, duration: 0.6, ease: "power2.out", overwrite: true });
+  }
+
   getDefaultRotation() {
     if (manager.isMobile) return this.options.mobileRotation;
     return this.options.defaultRotation;
@@ -218,11 +236,15 @@ export default class Askobot {
     return this.options.defaultPosition.clone();
   }
 
+  getDefaultScale() {
+    return manager.placement?.scale ?? 1;
+  }
+
   getLookAtTarget() {
     const anchor = manager.anchors.lookAt;
     const depth = this.options.lookAtDepth;
 
-    if (this.mouse && !manager.isOverlay) {
+    if (this.mouse && manager.followsMouse) {
       return this.getScreenPoint(this.mouse.x, this.mouse.y, depth);
     }
 
@@ -279,10 +301,14 @@ export default class Askobot {
   setVoice() {
     this.voiceQueue = new VoiceQueue(
       (voice) => this.speak(voice),
-      () => this.disappearAfterVoices(),
+      () => {
+        manager.trigger("speaking-change", false);
+        this.disappearAfterVoices();
+      },
     );
 
     manager.on("audio-voice", (voice) => {
+      manager.trigger("speaking-change", true);
       this.voiceQueue.add(voice);
     });
 
@@ -321,9 +347,9 @@ export default class Askobot {
     return animation.play(options);
   }
 
-  // On the overlay, leaves as soon as the last voice is done
+  // On a hidden overlay, leaves as soon as the last voice is done
   disappearAfterVoices() {
-    if (!manager.isOverlay) return;
+    if (!manager.isHiddenByDefault) return;
 
     this.play("disappear");
   }
@@ -405,7 +431,7 @@ export default class Askobot {
   updateLookAt() {
     if (this.lookAtTarget) {
       const origin = this.lookAtOrigin ?? this.group.position;
-      this.eyesPosition.copy(this.rest.lensOffset).applyQuaternion(this.group.quaternion).add(origin);
+      this.eyesPosition.copy(this.rest.lensOffset).multiply(this.group.scale).applyQuaternion(this.group.quaternion).add(origin);
       this.lookAtHelper.position.copy(this.eyesPosition);
       this.lookAtHelper.lookAt(this.lookAtTarget);
       this.targetQuaternion.copy(this.lookAtHelper.quaternion);
@@ -440,43 +466,25 @@ export default class Askobot {
     });
   }
 
-  // Shows the anchor as a dot that can be dragged
+  // Shows the anchors, which can be dragged
   setAnchorDebug(folder) {
-    const toViewport = (pixels, viewportSize) => `${((pixels / viewportSize) * 100).toFixed(1)}`;
     const labels = { position: "Position", lookAt: "Look at" };
 
     this.anchorDebug = { visible: false };
 
     folder.addBinding(this.anchorDebug, "visible", { label: "Show anchors" }).on("change", (event) => {
-      for (const anchor of Object.values(manager.anchors)) {
-        anchor?.classList.toggle("is-debug", event.value);
-      }
+      manager.showAnchors(event.value);
     });
 
-    for (const [name, anchor] of Object.entries(manager.anchors)) {
-      if (!anchor) continue;
+    for (const [name, label] of Object.entries(labels)) {
+      const readout = manager.readAnchor(name);
+      folder.addBinding(readout, "right", { label: `${label} right (vw)`, readonly: true });
+      folder.addBinding(readout, "bottom", { label: `${label} bottom (vh)`, readonly: true });
 
-      const computedStyle = getComputedStyle(anchor);
-      const readout = {
-        right: `${toViewport(parseFloat(computedStyle.right), window.innerWidth)}vw`,
-        bottom: `${toViewport(parseFloat(computedStyle.bottom), window.innerHeight)}vh`,
-      };
-      folder.addBinding(readout, "right", { label: `${labels[name]} right`, readonly: true });
-      folder.addBinding(readout, "bottom", { label: `${labels[name]} bottom`, readonly: true });
-
-      anchor.addEventListener("pointerdown", (event) => {
-        anchor.setPointerCapture(event.pointerId);
-      });
-
-      anchor.addEventListener("pointermove", (event) => {
-        if (!anchor.hasPointerCapture(event.pointerId)) return;
-
-        readout.right = `${toViewport(window.innerWidth - event.clientX, window.innerWidth)}vw`;
-        readout.bottom = `${toViewport(window.innerHeight - event.clientY, window.innerHeight)}vh`;
-        anchor.style.right = readout.right;
-        anchor.style.bottom = readout.bottom;
-
-        this.updateTargets();
+      manager.on("placement-change", () => {
+        const place = manager.readAnchor(name);
+        readout.right = place.right;
+        readout.bottom = place.bottom;
       });
     }
   }
@@ -547,23 +555,8 @@ export default class Askobot {
   setTwitchDebug() {
     const folder = this.debug.ui.addFolder({ title: "Twitch", expanded: false });
 
-    folder.addButton({ title: "Simulate voice" }).on("click", async () => {
-      let audioBuffer = null;
-
-      const response = await fetch("/audio/voice/test.mp3");
-      const bytes = new Uint8Array(await response.arrayBuffer());
-
-      let binary = "";
-      bytes.forEach((byte) => {
-        binary += String.fromCharCode(byte);
-      });
-      audioBuffer = btoa(binary);
-
-      manager.trigger("audio-voice", {
-        channel: manager.channel,
-        content: { message: "Simulated voice", emotion: "playful", animation: "talk" },
-        audioBuffer,
-      });
+    folder.addButton({ title: "Simulate voice" }).on("click", () => {
+      manager.simulateVoice();
     });
   }
 

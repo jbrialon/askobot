@@ -28,6 +28,8 @@ export default defineComponent({
   created() {
     // OBS plays sound without a click, and there is no audio button on the overlay
     manager.setMuted(false);
+    // Placed first, so the robot appears at the right spot
+    manager.setPlacement(manager.overlay);
     manager.setOverlay(true);
     manager.on("chat-history", this.onChatHistory);
     this.connect(this.$route.params["channel"]);
@@ -35,6 +37,7 @@ export default defineComponent({
   beforeUnmount() {
     manager.off("chat-history", this.onChatHistory);
     manager.disconnect();
+    manager.setPlacement(null);
     manager.setOverlay(false);
   },
   methods: {

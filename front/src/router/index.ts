@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
 import HomeView from "@/views/HomeView.vue";
+import manager, { type ChannelOverlay } from "@/services/manager";
 
 async function checkChannel(to: RouteLocationNormalized) {
   const channel = to.params["channel"];
@@ -7,7 +8,12 @@ async function checkChannel(to: RouteLocationNormalized) {
 
   try {
     const response = await fetch(`/api/channels/${encodeURIComponent(channel)}`);
-    return response.ok ? true : { name: "home" };
+    if (!response.ok) return { name: "home" };
+
+    const settings = (await response.json()) as { overlay: ChannelOverlay | null; overlayHidden: boolean };
+    manager.overlay = settings.overlay;
+    manager.overlayHidden = settings.overlayHidden;
+    return true;
   } catch {
     return true;
   }
@@ -40,6 +46,7 @@ const router = createRouter({
       path: "/settings/position",
       name: "settings-position",
       component: () => import("@/views/SettingsPositionView.vue"),
+      meta: { hideFooter: true },
     },
     {
       path: "/settings/tutorial",

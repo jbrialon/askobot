@@ -11,7 +11,12 @@ router.get("/:channel", (req, res) => {
     return;
   }
 
-  res.json({ channel: channel.twitchLogin });
+  // Public route, so only what the overlay needs
+  res.json({
+    channel: channel.twitchLogin,
+    overlay: channel.overlay,
+    overlayHidden: channel.overlayHidden,
+  });
 });
 
 export default router;

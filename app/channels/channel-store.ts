@@ -1,5 +1,5 @@
 import { dbPool } from "../database/index.ts";
-import type { Channel, ChannelRow, ChannelSettings, ChannelStatus } from "./types.ts";
+import type { Channel, ChannelOverlay, ChannelRow, ChannelSettings, ChannelStatus } from "./types.ts";
 
 const RELOAD_INTERVAL = 5 * 60 * 1000;
 
@@ -97,6 +97,13 @@ class ChannelStore {
        WHERE twitch_id = $1 RETURNING *`,
       [twitchId, settings.maxChar, settings.battletag, settings.disabledCategories, settings.overlayHidden],
     );
+    const row = rows[0];
+    return row ? this.replaceInCache(row) : undefined;
+  }
+
+  // null goes back to the default placement
+  async updateOverlay(twitchId: string, overlay: ChannelOverlay | null): Promise<Channel | undefined> {
+    const { rows } = await dbPool.query<ChannelRow>("UPDATE channels SET overlay = $2 WHERE twitch_id = $1 RETURNING *", [twitchId, overlay]);
     const row = rows[0];
     return row ? this.replaceInCache(row) : undefined;
   }

@@ -9,7 +9,7 @@
     <RobotAnchor name="position" />
     <RobotAnchor name="lookAt" />
 
-    <SiteFooter v-if="hasBackground" />
+    <SiteFooter v-if="hasBackground && !$route.meta['hideFooter']" />
     <AudioButton v-if="hasBackground" />
   </div>
 </template>

@@ -20,10 +20,11 @@ export default class World {
       await this.experience.renderer.compile();
       this.grid.fadeIn();
 
-      // On the overlay it only appears when it has something to say
-      if (manager.isOverlay) {
-        // A voice may already have made it appear while the shaders were compiling
-        if (!this.askobot.isVisible) this.askobot.hide();
+      // It may already have appeared while the shaders were compiling
+      if (this.askobot.isVisible) return;
+
+      if (manager.isHiddenByDefault) {
+        this.askobot.hide();
       } else {
         this.askobot.play("appear");
       }

@@ -1,5 +1,11 @@
 <template>
-  <div class="robot-anchor" :class="`robot-anchor--${modifier}`" aria-hidden="true"></div>
+  <div
+    class="robot-anchor"
+    :class="`robot-anchor--${modifier}`"
+    aria-hidden="true"
+    @pointerdown.prevent="startDrag"
+    @pointermove="drag"
+  ></div>
 </template>
 
 <script lang="ts">
@@ -24,6 +30,15 @@ export default defineComponent({
   },
   beforeUnmount(): void {
     manager.setAnchor(this.name, null);
+  },
+  methods: {
+    startDrag(event: PointerEvent): void {
+      (this.$el as HTMLElement).setPointerCapture(event.pointerId);
+    },
+    drag(event: PointerEvent): void {
+      if (!(this.$el as HTMLElement).hasPointerCapture(event.pointerId)) return;
+      manager.moveAnchor(this.name, event.clientX, event.clientY);
+    },
   },
 });
 </script>
@@ -52,19 +67,19 @@ export default defineComponent({
   bottom: 29vh;
 }
 
-.robot-anchor.is-debug {
+.robot-anchor.is-visible {
   z-index: 1000;
+  transform: translate(50%, 50%);
   cursor: grab;
   pointer-events: auto;
-  transform: translate(50%, 50%);
   touch-action: none;
 }
 
-.robot-anchor.is-debug:active {
+.robot-anchor.is-visible:active {
   cursor: grabbing;
 }
 
-.robot-anchor--position.is-debug {
+.robot-anchor--position.is-visible {
   width: 30px;
   height: 30px;
   border-radius: 6px;
@@ -74,7 +89,7 @@ export default defineComponent({
     rgb(29 29 31 / 0.8);
 }
 
-.robot-anchor--position.is-debug::before {
+.robot-anchor--position.is-visible::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -84,16 +99,16 @@ export default defineComponent({
   transition: transform 150ms ease-out;
 }
 
-.robot-anchor--position.is-debug:hover::before {
+.robot-anchor--position.is-visible:hover::before {
   animation: none;
   transform: scale(1.3);
 }
 
-.robot-anchor--position.is-debug:active::before {
+.robot-anchor--position.is-visible:active::before {
   transform: scale(0.8);
 }
 
-.robot-anchor--look-at.is-debug {
+.robot-anchor--look-at.is-visible {
   --bracket: linear-gradient(var(--anchor-color), var(--anchor-color));
 
   width: 26px;
@@ -111,17 +126,17 @@ export default defineComponent({
   animation: anchor-focus-breathe 1.4s ease-in-out infinite;
 }
 
-.robot-anchor--look-at.is-debug:hover {
+.robot-anchor--look-at.is-visible:hover {
   width: 34px;
   height: 34px;
   animation: none;
 }
 
-.robot-anchor--look-at.is-debug:active {
+.robot-anchor--look-at.is-visible:active {
   animation: anchor-focus-lock 0.6s steps(2) infinite;
 }
 
-.robot-anchor--look-at.is-debug::before {
+.robot-anchor--look-at.is-visible::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -132,7 +147,7 @@ export default defineComponent({
   transform: translate(-50%, -50%);
 }
 
-.robot-anchor--look-at.is-debug::after {
+.robot-anchor--look-at.is-visible::after {
   content: "Look at";
   position: absolute;
   bottom: calc(100% + 8px);
@@ -172,8 +187,8 @@ export default defineComponent({
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .robot-anchor.is-debug,
-  .robot-anchor.is-debug::before {
+  .robot-anchor.is-visible,
+  .robot-anchor.is-visible::before {
     animation: none;
   }
 }
