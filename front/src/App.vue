@@ -11,12 +11,14 @@
 
     <SiteFooter v-if="hasBackground && !$route.meta['hideFooter']" />
     <AudioButton v-if="hasBackground" />
+    <DesktopNotice v-if="showDesktopNotice" />
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
 import AudioButton from "@/components/ui/AudioButton.vue";
+import DesktopNotice from "@/components/ui/DesktopNotice.vue";
 import RobotAnchor from "@/components/ui/RobotAnchor.vue";
 import SiteFooter from "@/components/ui/SiteFooter.vue";
 import manager from "@/services/manager";
@@ -26,6 +28,7 @@ export default defineComponent({
   name: "App",
   components: {
     AudioButton,
+    DesktopNotice,
     RobotAnchor,
     SiteFooter,
   },
@@ -33,6 +36,10 @@ export default defineComponent({
     // Stays transparent until the first route is known, so OBS never flashes grey
     hasBackground(): boolean {
       return this.$route.matched.length > 0 && !this.$route.meta["transparent"];
+    },
+    // Never in OBS, so it can't end up on stream
+    showDesktopNotice(): boolean {
+      return this.$route.meta["desktopOnly"] === true && window.obsstudio === undefined;
     },
   },
   async mounted(): Promise<void> {

@@ -44,7 +44,7 @@ const router = createRouter({
       path: "/settings/position",
       name: "settings-position",
       component: () => import("@/views/SettingsPositionView.vue"),
-      meta: { hideFooter: true },
+      meta: { hideFooter: true, desktopOnly: true },
     },
     {
       path: "/settings/tutorial",
@@ -60,7 +60,7 @@ const router = createRouter({
       path: "/:channel",
       name: "overlay",
       component: () => import("@/views/OverlayView.vue"),
-      meta: { hideGrid: true, transparent: true },
+      meta: { hideGrid: true, transparent: true, desktopOnly: true },
       beforeEnter: checkChannel,
     },
     {
