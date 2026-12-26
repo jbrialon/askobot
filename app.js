@@ -104,7 +104,7 @@ async function startServer() {
   // await cleanupEventSubSubscriptions();
 
   // init Socket IO Server
-  const socket = new Socket({ server, chatBot, voice, askobot });
+  const socket = new Socket({ server, chatBot, voice, askobot, sessionMiddleware });
 
   // Wait for Discord bot to be ready, then log final success message
   discordBot.once("ready", async () => {

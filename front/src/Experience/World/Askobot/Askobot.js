@@ -175,6 +175,14 @@ export default class Askobot {
       this.updateTargets();
       this.updateScale();
     });
+    // The streamer changed the setting while the overlay is open
+    manager.on("hidden-change", () => {
+      if (!manager.isHiddenByDefault) {
+        if (!this.isVisible) this.play("appear");
+      } else if (this.isVisible && !this.voiceQueue.isPlaying) {
+        this.play("disappear");
+      }
+    });
     // Coming to a hidden overlay hides it, leaving it brings it back
     manager.on("overlay-change", () => {
       if (manager.isHiddenByDefault) {

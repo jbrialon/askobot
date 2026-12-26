@@ -1,7 +1,10 @@
 import type { Server as HttpServer } from "http";
+import type { Request, RequestHandler } from "express";
 import { Server as SocketIOServer } from "socket.io";
 import { log } from "../log.ts";
 import channelStore from "../channels/channel-store.ts";
+import type { Channel } from "../channels/types.ts";
+import { getManagedChannels } from "../auth/access.ts";
 import type chatBot from "../twitch/chat-bot.ts";
 import type voice from "./voice.ts";
 import type askobot from "../services/askobot.ts";
@@ -9,16 +12,25 @@ import type { AskobotResponse } from "../services/types.ts";
 
 const MAX_HISTORY = 10;
 
+// Where the settings pages connect, behind the login
+const SETTINGS_NAMESPACE = "/settings";
+
+// Only the overlays opened in OBS
+function getObsRoom(channel: string): string {
+  return `obs:${channel}`;
+}
+
+// Only the settings pages asking to see the robot in OBS
+function getPreviewRoom(channel: string): string {
+  return `preview:${channel}`;
+}
+
 type SocketParams = {
   server: HttpServer;
   chatBot: typeof chatBot;
   voice: typeof voice;
   askobot: typeof askobot;
-};
-
-type ChannelConnection = {
-  socketCount: number;
-  hasOBS: boolean;
+  sessionMiddleware: RequestHandler;
 };
 
 type ChatEvent = {
@@ -39,9 +51,8 @@ export default class Socket {
   private askobot!: typeof askobot;
   private io!: SocketIOServer;
   private chatHistory = new Map<string, ChatEvent[]>();
-  private channelConnections = new Map<string, ChannelConnection>();
 
-  constructor({ server, chatBot, voice, askobot }: SocketParams) {
+  constructor({ server, chatBot, voice, askobot, sessionMiddleware }: SocketParams) {
     // Singleton
     if (instance) {
       return instance;
@@ -61,8 +72,12 @@ export default class Socket {
       },
     });
 
+    // Gives access to the login of the dashboard
+    this.io.engine.use(sessionMiddleware);
+
     // init Events
     this.initIOEvents();
+    this.initSettingsEvents();
     this.initChatBotEvents();
     this.initAskobotEvents();
   }
@@ -90,11 +105,16 @@ export default class Socket {
       });
 
       // track the channel connections and if it's running on OBS
-      this.addChannelConnection(channel, isOBS);
+      if (isOBS) {
+        socket.join(getObsRoom(channel));
+        this.sendObsStatus(channel);
+      }
 
       socket.emit("chat-history", this.getChatHistory(channel));
+      // Catches up on what was saved while the overlay was disconnected
+      socket.emit("overlay-settings", this.getOverlaySettings(channelConfig));
 
-      // Socket.IO leaves the rooms by itself on disconnect, only the count is updated
+      // Socket.IO has already left the rooms by itself here
       socket.on("disconnect", () => {
         log.info({
           user: "Socket",
@@ -102,9 +122,68 @@ export default class Socket {
           channel,
         });
 
-        this.removeChannelConnection(channel, isOBS);
+        if (isOBS) this.sendObsStatus(channel);
       });
     });
+  }
+
+  private initSettingsEvents() {
+    const settingsNamespace = this.io.of(SETTINGS_NAMESPACE);
+
+    settingsNamespace.use((socket, next) => {
+      const twitchId = (socket.request as Request).session?.twitchId;
+      const channel = channelStore.findByLogin(socket.handshake.auth["channel"]);
+
+      if (!twitchId || !channel || !getManagedChannels(twitchId).includes(channel.twitchLogin)) {
+        next(new Error("Not your channel"));
+        return;
+      }
+      socket.data.channel = channel.twitchLogin;
+      next();
+    });
+
+    settingsNamespace.on("connection", (socket) => {
+      const channel: string = socket.data.channel;
+      socket.join(channel);
+      socket.emit("obs-status", this.channelHasOBS(channel));
+
+      socket.on("preview-overlay", (isPreviewing: unknown) => {
+        if (isPreviewing === true) {
+          socket.join(getPreviewRoom(channel));
+        } else {
+          socket.leave(getPreviewRoom(channel));
+        }
+        this.refreshOverlay(channel);
+      });
+
+      // Closing the page also ends its preview
+      socket.on("disconnect", () => this.refreshOverlay(channel));
+    });
+  }
+
+  // Shown during a preview, whatever the saved setting says
+  private getOverlaySettings(channel: Channel) {
+    const isPreviewed = this.io.of(SETTINGS_NAMESPACE).adapter.rooms.has(getPreviewRoom(channel.twitchLogin));
+    return { overlay: channel.overlay, overlayHidden: channel.overlayHidden && !isPreviewed };
+  }
+
+  private refreshOverlay(login: string) {
+    const channel = channelStore.findByLogin(login);
+    if (channel) this.sendOverlaySettings(channel);
+  }
+
+  private sendObsStatus(channel: string) {
+    this.io.of(SETTINGS_NAMESPACE).to(channel).emit("obs-status", this.channelHasOBS(channel));
+  }
+
+  sendOverlaySettings(channel: Channel) {
+    this.io.to(channel.twitchLogin).emit("overlay-settings", this.getOverlaySettings(channel));
+  }
+
+  // Tells if an overlay was there to receive it
+  playExample(channel: string): boolean {
+    this.io.to(getObsRoom(channel)).emit("play-example");
+    return this.channelHasOBS(channel);
   }
 
   private initChatBotEvents() {
@@ -152,55 +231,8 @@ export default class Socket {
     });
   }
 
-  private addChannelConnection(channel: string, isOBS: boolean) {
-    const existing = this.channelConnections.get(channel);
-
-    if (existing) {
-      existing.socketCount++;
-      existing.hasOBS = existing.hasOBS || isOBS;
-    } else {
-      this.channelConnections.set(channel, {
-        socketCount: 1,
-        hasOBS: isOBS,
-      });
-    }
-
-    const connection = this.channelConnections.get(channel);
-    log.info({
-      user: "Socket",
-      message: `Channel ${channel}: ${connection?.socketCount} connections, OBS: ${connection?.hasOBS}`,
-      channel: channel,
-    });
-  }
-
-  private removeChannelConnection(channel: string, wasOBS: boolean) {
-    const existing = this.channelConnections.get(channel);
-    if (!existing) return;
-
-    existing.socketCount--;
-
-    if (wasOBS) {
-      existing.hasOBS = false;
-    }
-
-    if (existing.socketCount <= 0) {
-      this.channelConnections.delete(channel);
-      log.info({
-        user: "Socket",
-        message: `Channel ${channel} disconnected`,
-        channel: channel,
-      });
-    } else {
-      log.info({
-        user: "Socket",
-        message: `Channel ${channel}: ${existing.socketCount} connections remaining`,
-        channel: channel,
-      });
-    }
-  }
-
   channelHasOBS(channel: string): boolean {
-    return this.channelConnections.get(channel)?.hasOBS || false;
+    return this.io.sockets.adapter.rooms.has(getObsRoom(channel));
   }
 
   private getChatHistory(channel: string): ChatEvent[] {
@@ -226,4 +258,12 @@ export default class Socket {
 
 export function channelHasOBS(channel: string): boolean {
   return instance ? instance.channelHasOBS(channel) : false;
+}
+
+export function sendOverlaySettings(channel: Channel): void {
+  instance?.sendOverlaySettings(channel);
+}
+
+export function playExample(channel: string): boolean {
+  return instance ? instance.playExample(channel) : false;
 }

@@ -9,3 +9,10 @@ export function connectToChannel(channel: string): Socket {
     },
   });
 }
+
+export function connectToSettings(channel: string): Socket {
+  return io("/settings", {
+    auth: { channel },
+    forceNew: true,
+  });
+}

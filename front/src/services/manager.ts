@@ -15,6 +15,11 @@ export interface AudioVoice {
   audioBuffer: string | null; // base64 audio, null when the voice generation failed
 }
 
+export interface OverlaySettings {
+  overlay: ChannelOverlay | null;
+  overlayHidden: boolean;
+}
+
 export interface ManagerEvents {
   "chat-history": [history: ChatEntry[]];
   "audio-voice": [voice: AudioVoice];
@@ -24,6 +29,7 @@ export interface ManagerEvents {
   "muted-change": [muted: boolean];
   "mobile-change": [isMobile: boolean];
   "overlay-change": [isOverlay: boolean];
+  "hidden-change": [];
   "placement-change": [placement: ChannelOverlay | null];
   "page-entered": [routeName: string]; // the page transition is over
   "anchor-change": [name: AnchorName, anchor: HTMLElement | null];
@@ -103,6 +109,16 @@ class Manager extends EventEmitter {
   setOverlay(isOverlay: boolean): void {
     this.isOverlay = isOverlay;
     this.trigger("overlay-change", isOverlay);
+  }
+
+  setOverlaySettings(settings: OverlaySettings): void {
+    const hasHiddenChanged = settings.overlayHidden !== this.overlayHidden;
+    this.overlay = settings.overlay;
+    this.overlayHidden = settings.overlayHidden;
+    if (!this.isOverlay) return;
+
+    this.setPlacement(settings.overlay);
+    if (hasHiddenChanged) this.trigger("hidden-change");
   }
 
   setPlacement(placement: ChannelOverlay | null): void {
@@ -197,6 +213,16 @@ class Manager extends EventEmitter {
 
     this.socket.on("audio-voice", (voice: AudioVoice) => {
       this.trigger("audio-voice", voice);
+    });
+
+    this.socket.on("overlay-settings", (settings: OverlaySettings) => {
+      this.setOverlaySettings(settings);
+    });
+
+    this.socket.on("play-example", () => {
+      this.simulateVoice().catch((error) => {
+        console.error("Example voice failed", error);
+      });
     });
   }
 

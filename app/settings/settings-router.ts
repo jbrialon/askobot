@@ -3,6 +3,7 @@ import { z } from "zod";
 import channelStore from "../channels/channel-store.ts";
 import type { Channel, ChannelSettings } from "../channels/types.ts";
 import { getManagedChannels, requireAdmin, requireLogin } from "../auth/access.ts";
+import { playExample, sendOverlaySettings } from "../classes/socket.ts";
 import { apiClient } from "../twitch/auth-clients.ts";
 import { COMMAND_CATEGORIES } from "../twitch/commands/types.ts";
 
@@ -108,6 +109,7 @@ router.put("/:channel", requireLogin, async (req, res) => {
       res.status(404).json({ error: "Unknown channel" });
       return;
     }
+    sendOverlaySettings(updatedChannel);
     res.json(toSettings(updatedChannel));
   } catch (error) {
     console.error("[Settings] Could not save the settings:", error);
@@ -131,11 +133,20 @@ router.put("/:channel/placement", requireLogin, async (req, res) => {
       res.status(404).json({ error: "Unknown channel" });
       return;
     }
+    sendOverlaySettings(updatedChannel);
     res.json({ overlay: updatedChannel.overlay });
   } catch (error) {
     console.error("[Settings] Could not save the placement:", error);
     res.status(500).json({ error: "Could not save the placement" });
   }
+});
+
+// Plays the example interaction on the overlays opened in OBS
+router.post("/:channel/example", requireLogin, (req, res) => {
+  const channel = findManagedChannel(req, res);
+  if (!channel) return;
+
+  res.json({ sent: playExample(channel.twitchLogin) });
 });
 
 export default router;
