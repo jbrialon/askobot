@@ -265,10 +265,12 @@ export default defineComponent({
 }
 
 .home__clip-icon {
+  position: relative;
+  top: 1px;
   display: inline-grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   border-radius: 2px;
   background: var(--orange-color);
   transition: var(--hover-fade);
