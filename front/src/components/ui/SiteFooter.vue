@@ -1,16 +1,22 @@
 <template>
   <nav class="site-footer" aria-label="Liens">
-    <RouterLink v-if="!isSettings" :to="{ name: 'settings' }" class="site-footer__link">Se connecter</RouterLink>
+    <RouterLink v-if="!isSettings" :to="{ name: 'settings' }" class="site-footer__link">
+      {{ dashboard.user ? "Réglages" : "Se connecter" }}
+    </RouterLink>
     <RouterLink v-if="!isHome" :to="{ name: 'home' }" class="site-footer__link">Commandes</RouterLink>
   </nav>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import { useDashboardStore } from "@/stores/dashboard";
 
 export default defineComponent({
   name: "SiteFooter",
   computed: {
+    dashboard(): ReturnType<typeof useDashboardStore> {
+      return useDashboardStore();
+    },
     isHome(): boolean {
       return this.$route.name === "home";
     },

@@ -46,7 +46,8 @@
               </ul>
             </div>
 
-            <RouterLink :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
+            <RouterLink v-if="dashboard.user" :to="{ name: 'settings' }" class="button home__add">Personnaliser mon overlay</RouterLink>
+            <RouterLink v-else :to="{ name: 'oauth' }" class="button home__add">Ajouter à ma chaîne</RouterLink>
           </div>
 
           <div class="home__column">
@@ -110,6 +111,7 @@ import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 import { chatExamples, commandExamples, commandGroups, type ChatExample, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
 import manager from "@/services/manager";
+import { useDashboardStore } from "@/stores/dashboard";
 
 type Status = "loading" | "ready" | "error";
 
@@ -130,6 +132,9 @@ export default defineComponent({
     };
   },
   computed: {
+    dashboard(): ReturnType<typeof useDashboardStore> {
+      return useDashboardStore();
+    },
     groupedCommands(): Record<CommandGroup, ChatCommand[]> {
       const groups: Record<CommandGroup, ChatCommand[]> = {
         discuter: [],

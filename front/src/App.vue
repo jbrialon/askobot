@@ -20,6 +20,7 @@ import AudioButton from "@/components/ui/AudioButton.vue";
 import RobotAnchor from "@/components/ui/RobotAnchor.vue";
 import SiteFooter from "@/components/ui/SiteFooter.vue";
 import manager from "@/services/manager";
+import { useDashboardStore } from "@/stores/dashboard";
 
 export default defineComponent({
   name: "App",
@@ -33,6 +34,13 @@ export default defineComponent({
     hasBackground(): boolean {
       return this.$route.matched.length > 0 && !this.$route.meta["transparent"];
     },
+  },
+  async mounted(): Promise<void> {
+    await this.$router.isReady();
+    // we skip the login check if we are on the overlayView
+    if (this.hasBackground) {
+      useDashboardStore().loadUser();
+    }
   },
   methods: {
     onPageEntered(): void {
