@@ -194,8 +194,7 @@ export default defineComponent({
 
 .admin__row--link:hover .admin__go {
   color: var(--ink-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: currentColor;
 }
 
 .admin__row--link:focus-visible {
@@ -256,6 +255,9 @@ export default defineComponent({
   color: var(--muted-color);
   font-size: 11px;
   text-align: right;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+  transition: var(--hover-fade);
 }
 
 .admin__footer {

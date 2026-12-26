@@ -3,8 +3,11 @@
     <section class="box home__box">
       <p class="home__intro">
         <strong>Askobot</strong> est un bot Twitch et Discord qui discute avec ton chat et connaît les cartes Battlegrounds. Il sait aussi
-        <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un <strong>Overlay OBS</strong> qui parle quand tes
-        viewers utilisent leurs points de chaîne.
+        <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un
+        <button type="button" class="home__clip" aria-haspopup="dialog" @click="openClip">
+          <span class="home__clip-icon"><PlayIcon :size="10" /></span>Overlay OBS
+        </button>
+        qui parle quand tes viewers utilisent leurs points de chaîne.
       </p>
 
       <Transition name="lift" mode="out-in">
@@ -100,6 +103,8 @@
     </aside>
 
     <!-- <HomeChatInput class="home__chat" /> -->
+
+    <OverlayClipDialog v-if="clipOpen" @close="clipOpen = false" />
   </main>
 </template>
 
@@ -107,6 +112,8 @@
 import { defineComponent } from "vue";
 import HomePreview from "@/components/home/HomePreview.vue";
 import HomeChatInput from "@/components/home/HomeChatInput.vue";
+import OverlayClipDialog from "@/components/home/OverlayClipDialog.vue";
+import PlayIcon from "@/components/ui/PlayIcon.vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 import { chatExamples, commandExamples, commandGroups, type ChatExample, type CommandGroup, type HomeExample } from "@/data/homeExamples";
 import type { ChatCommand, CommandsResponse } from "@/types/commands";
@@ -120,6 +127,8 @@ export default defineComponent({
   components: {
     HomePreview,
     HomeChatInput,
+    OverlayClipDialog,
+    PlayIcon,
     SnakeLoader,
   },
   data() {
@@ -129,6 +138,7 @@ export default defineComponent({
       chatExamples: chatExamples,
       commandExamples: commandExamples,
       selectedExample: null as HomeExample | ChatExample | null,
+      clipOpen: false,
     };
   },
   computed: {
@@ -189,6 +199,11 @@ export default defineComponent({
         manager.trigger("example-voice", example.audio);
       }
     },
+    openClip(): void {
+      // The robot stops talking so its voice doesn't cover the clip
+      manager.trigger("example-voice", null);
+      this.clipOpen = true;
+    },
     selectCommand(name: string): void {
       const example = name === "askowbot" ? chatExamples[0] : commandExamples[name];
       if (example) {
@@ -232,6 +247,36 @@ export default defineComponent({
 .home__intro strong {
   color: var(--ink-color);
   font-weight: 700;
+}
+
+.home__clip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  color: var(--ink-color);
+  font-weight: 700;
+  line-height: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--orange-color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.home__clip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--orange-color);
+  transition: var(--hover-fade);
+}
+
+.home__clip:hover .home__clip-icon {
+  background: var(--ink-color);
+  color: var(--orange-color);
 }
 
 .home__status--loading {
@@ -371,6 +416,7 @@ export default defineComponent({
   border-color: var(--orange-color);
 }
 
+.home__clip:focus-visible,
 .home__command:focus-visible,
 .home__example:focus-visible {
   outline: 2px solid var(--orange-color);

@@ -388,6 +388,7 @@ export default defineComponent({
   width: 6px;
   height: 6px;
   background: var(--orange-color);
+  transition: var(--hover-fade);
 }
 
 .settings__admin:hover {

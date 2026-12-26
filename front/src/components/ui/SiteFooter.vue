@@ -43,14 +43,14 @@ export default defineComponent({
   padding: 6px 8px;
   border-radius: 3px;
   color: var(--muted-dark-color);
-  text-decoration: none;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
 }
 
 .site-footer__link:hover {
   background: rgb(255 255 255 / 0.6);
   color: var(--ink-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: currentColor;
 }
 
 .site-footer__link:focus-visible {

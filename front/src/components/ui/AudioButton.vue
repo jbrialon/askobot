@@ -56,14 +56,15 @@ export default defineComponent({
   padding: 0;
   border: 0;
   border-radius: 6px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   background: rgb(29 29 31 / 0.86);
   cursor: pointer;
 }
 
 .audio-button:hover,
 .audio-button:focus-visible {
-  outline: 2px solid var(--orange-color);
-  outline-offset: 2px;
+  outline-color: var(--orange-color);
   background: var(--ink-color);
 }
 

@@ -1,6 +1,7 @@
 @import "./variables/typography.css";
 @import "./variables/colors.css";
 @import "./variables/z-index.css";
+@import "./variables/transitions.css";
 @import "./transitions.css";
 @import "./helpers.css";
 @import "./box.css";
@@ -25,6 +26,11 @@ body {
   color: var(--ink-color);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
+}
+
+a,
+button {
+  transition: var(--hover-fade);
 }
 
 a {
