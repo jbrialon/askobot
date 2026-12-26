@@ -133,7 +133,6 @@ export default defineComponent({
 .admin {
   width: 1000px;
   max-width: calc(100vw - 80px);
-  padding: 24px 30px 22px;
   background: rgb(255 255 255 / 0.9);
 }
 
@@ -272,6 +271,7 @@ export default defineComponent({
 
 @media (max-width: 767px) {
   .admin {
+    width: auto;
     max-width: none;
   }
 

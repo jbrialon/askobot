@@ -11,7 +11,7 @@
             <b>Copie l'adresse de ton overlay</b>
             <span class="tutorial__inline">
               <span class="tutorial__field">{{ overlayUrl }}</span>
-              <button type="button" class="tutorial__mini" @click="copy(overlayUrl, 'url')">
+              <button type="button" class="tutorial__mini tutorial__copy-url" @click="copy(overlayUrl, 'url')">
                 {{ copiedKey === "url" ? "Copié" : "Copier" }}
               </button>
             </span>
@@ -93,7 +93,7 @@
       </ol>
 
       <div class="tutorial__actions">
-        <RouterLink :to="{ name: 'settings-position' }" class="button">Placer Askobot</RouterLink>
+        <RouterLink :to="{ name: 'settings-position' }" class="button tutorial__position">Placer Askobot</RouterLink>
         <RouterLink :to="{ name: 'settings' }" class="link">Retour aux réglages</RouterLink>
       </div>
     </section>
@@ -223,8 +223,10 @@ export default defineComponent({
 .tutorial__field {
   display: flex;
   align-items: center;
-  height: 30px;
-  padding: 0 10px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
   border: 1px solid rgb(0 0 0 / 0.12);
   border-radius: 4px;
   background: #ffffff;
@@ -232,7 +234,8 @@ export default defineComponent({
 }
 
 .tutorial__field--small {
-  height: 24px;
+  min-height: 24px;
+  padding: 2px 10px;
 }
 
 .tutorial__mini {
@@ -326,6 +329,11 @@ export default defineComponent({
   .tutorial__reward {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .tutorial__position,
+  .tutorial__copy-url {
+    display: none;
   }
 }
 </style>

@@ -1,8 +1,8 @@
 <template>
   <main class="home">
-    <section class="home__box">
+    <section class="box home__box">
       <p class="home__intro">
-        Askobot est un bot Twitch et Discord qui discute avec ton chat et connaît les cartes Battlegrounds. Il sait aussi
+        <strong>Askobot</strong> est un bot Twitch et Discord qui discute avec ton chat et connaît les cartes Battlegrounds. Il sait aussi
         <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un <strong>Overlay OBS</strong> qui parle quand tes
         viewers utilisent leurs points de chaîne.
       </p>
@@ -205,18 +205,7 @@ export default defineComponent({
 }
 
 .home__box {
-  position: fixed;
-  top: 40px;
-  left: 40px;
-  z-index: var(--z-ui);
   width: 70vw;
-  max-height: calc(100vh - 80px);
-  overflow-y: auto;
-  padding: 22px 26px;
-  border: 1px solid #ffffff;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.82);
-  backdrop-filter: blur(12px);
 }
 
 .home__talk {
@@ -392,9 +381,6 @@ export default defineComponent({
 
 @media (max-width: 767px) {
   .home__box {
-    top: 16px;
-    right: 16px;
-    left: 16px;
     width: auto;
     height: 70dvh;
     max-height: none;

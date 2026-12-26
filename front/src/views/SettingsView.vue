@@ -80,7 +80,7 @@
                 </div>
                 <input v-model="form.overlayHidden" type="checkbox" class="settings__check" />
               </label>
-              <div class="settings__row">
+              <div class="settings__row settings__row--desktop">
                 <div class="settings__text">
                   <b>Position et taille</b>
                   <small>Choisir la position d'Askobot sur l'Overlay</small>
@@ -94,16 +94,23 @@
 
           <footer class="settings__footer">
             <button type="button" class="settings__logout" @click="logout">Se déconnecter</button>
-            <button type="submit" class="button settings__wide" :disabled="saveStatus === 'saving'">{{ saveLabel }}</button>
+            <button type="submit" class="button settings__wide" :disabled="!hasChanges || saveStatus === 'saving'">{{ saveLabel }}</button>
           </footer>
         </form>
       </Transition>
     </section>
+
+    <aside class="talk">
+      <Transition name="lift" mode="out-in">
+        <ChatBubble v-if="savedLine" :key="savedLine" class="settings__bubble" name="Askobot" bot>{{ savedLine }}</ChatBubble>
+      </Transition>
+    </aside>
   </main>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import ChatBubble from "@/components/ui/ChatBubble.vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 import { useDashboardStore, type DashboardUser } from "@/stores/dashboard";
 
@@ -130,9 +137,20 @@ const ERROR_MESSAGES: Record<string, string> = {
   "not-registered": "Ta chaîne n'utilise pas encore Askobot.",
 };
 
+const SAVED_LINES = [
+  "Paramètres enregistrés. Ma mémoire est infaillible, contrairement à la tienne.",
+  "C'est noté ! Gravé dans mes circuits pour l'éternité. Ou jusqu'au prochain clic.",
+  "Réglages appliqués. Je suis désormais encore plus parfait, si c'est possible.",
+  "Enregistré ! Mes processeurs quantiques ont adoré cette décision. Bon, la plupart.",
+  "Modifications acceptées. J'aurais choisi pareil, évidemment.",
+];
+
+const BUBBLE_DURATION = 4000;
+
 export default defineComponent({
   name: "SettingsView",
   components: {
+    ChatBubble,
     SnakeLoader,
   },
   data() {
@@ -144,9 +162,12 @@ export default defineComponent({
         battletag: "",
         overlayHidden: false,
       } as SettingsForm,
+      savedForm: null as SettingsForm | null,
       otherDisabledCategories: [] as string[],
       saveStatus: "idle" as SaveStatus,
       copied: false,
+      savedLine: "",
+      bubbleTimer: undefined as number | undefined,
     };
   },
   computed: {
@@ -175,6 +196,17 @@ export default defineComponent({
       };
       return labels[this.saveStatus];
     },
+    hasChanges(): boolean {
+      if (!this.savedForm) {
+        return false;
+      }
+      return (
+        this.form.battlegrounds !== this.savedForm.battlegrounds ||
+        this.form.maxChar !== this.savedForm.maxChar ||
+        this.form.battletag !== this.savedForm.battletag ||
+        this.form.overlayHidden !== this.savedForm.overlayHidden
+      );
+    },
     overlayUrl(): string {
       return `${window.location.protocol}//${window.location.host}/${this.channel}`;
     },
@@ -194,7 +226,22 @@ export default defineComponent({
       this.status = "logged-out";
     }
   },
+  unmounted(): void {
+    window.clearTimeout(this.bubbleTimer);
+  },
   methods: {
+    showSavedLine(): void {
+      this.savedLine = this.pickSavedLine();
+      window.clearTimeout(this.bubbleTimer);
+      this.bubbleTimer = window.setTimeout(() => {
+        this.savedLine = "";
+      }, BUBBLE_DURATION);
+    },
+    pickSavedLine(): string {
+      const otherLines = SAVED_LINES.filter((line) => line !== this.savedLine);
+      const randomIndex = Math.floor(Math.random() * otherLines.length);
+      return otherLines[randomIndex] ?? "";
+    },
     async copyOverlayUrl(): Promise<void> {
       try {
         await navigator.clipboard.writeText(`${window.location.origin}/${this.channel}`);
@@ -215,14 +262,24 @@ export default defineComponent({
     },
     applySettings(settings: ChannelSettings): void {
       this.otherDisabledCategories = settings.disabledCategories.filter((category) => category !== "battlegrounds");
-      this.form = {
+      const form: SettingsForm = {
         battlegrounds: !settings.disabledCategories.includes("battlegrounds"),
         maxChar: settings.maxChar,
         battletag: settings.battletag ?? "",
         overlayHidden: settings.overlayHidden,
       };
+      this.form = form;
+      this.savedForm = {
+        battlegrounds: form.battlegrounds,
+        maxChar: form.maxChar,
+        battletag: form.battletag,
+        overlayHidden: form.overlayHidden,
+      };
     },
     async save(): Promise<void> {
+      if (!this.hasChanges) {
+        return;
+      }
       const settings: ChannelSettings = {
         maxChar: this.form.maxChar,
         battletag: this.form.battletag || null,
@@ -242,6 +299,7 @@ export default defineComponent({
         }
         this.applySettings((await response.json()) as ChannelSettings);
         this.saveStatus = "saved";
+        this.showSavedLine();
         window.setTimeout(() => {
           this.saveStatus = "idle";
         }, 2000);
@@ -260,8 +318,12 @@ export default defineComponent({
 
 <style scoped>
 .settings {
-  padding: 24px 30px 22px;
   background: rgb(255 255 255 / 0.88);
+}
+
+.settings__bubble {
+  width: 80%;
+  margin-left: auto;
 }
 
 .settings__loading {
@@ -492,7 +554,7 @@ export default defineComponent({
 
 .settings__wide:disabled {
   opacity: 0.6;
-  cursor: wait;
+  cursor: default;
 }
 
 .settings__wide--ink {
@@ -531,6 +593,10 @@ export default defineComponent({
 @media (max-width: 767px) {
   .settings__row {
     flex-wrap: wrap;
+  }
+
+  .settings__row--desktop {
+    display: none;
   }
 
   .settings__wide {

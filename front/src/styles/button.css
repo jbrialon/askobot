@@ -15,7 +15,7 @@
   text-transform: uppercase;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
   background: var(--orange-dark-color);
 }
 
