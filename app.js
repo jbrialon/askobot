@@ -26,6 +26,7 @@ import channelsRouter from "./app/twitch/channels-router.ts";
 // Dashboard login
 import sessionMiddleware from "./app/auth/session.ts";
 import authRouter from "./app/auth/auth-router.ts";
+import { requireAdmin } from "./app/auth/access.ts";
 import settingsRouter from "./app/settings/settings-router.ts";
 
 // Discord
@@ -73,7 +74,7 @@ async function startServer() {
   app.use("/api/channels", channelsRouter);
 
   // Route for consulting logged interactions
-  app.use("/api/interactions", interactionsRouter);
+  app.use("/api/interactions", sessionMiddleware, requireAdmin, interactionsRouter);
 
   // Routes for the login
   app.use("/api/auth", sessionMiddleware, authRouter);

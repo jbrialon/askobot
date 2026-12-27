@@ -56,6 +56,19 @@ const router = createRouter({
       name: "settings-admin",
       component: () => import("@/views/SettingsAdminView.vue"),
     },
+    // Only for the Discord bot verification, not linked anywhere on the site
+    {
+      path: "/legal/terms",
+      name: "legal-terms",
+      component: () => import("@/views/LegalView.vue"),
+      props: { page: "terms" },
+    },
+    {
+      path: "/legal/privacy",
+      name: "legal-privacy",
+      component: () => import("@/views/LegalView.vue"),
+      props: { page: "privacy" },
+    },
     {
       path: "/:channel",
       name: "overlay",
