@@ -1,5 +1,5 @@
 import { Client, Events, GatewayIntentBits, REST } from "discord.js";
-import { deployGuildCommands } from "./deploy-guild-commands.ts";
+import { deployGuildCommands } from "./guild-commands.ts";
 
 /**
  * Deploy Discord commands to all guilds

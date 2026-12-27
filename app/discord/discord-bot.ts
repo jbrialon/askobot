@@ -17,7 +17,7 @@ import {
 } from "discord.js";
 
 import { commands } from "./commands/index.ts";
-import { deployGuildCommands } from "./utils/deploy-guild-commands.ts";
+import { deployGuildCommands } from "./utils/guild-commands.ts";
 import type { DiscordOption, DiscordServer } from "./types.ts";
 
 const ANNOUNCE_PERMISSIONS = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];

@@ -37,7 +37,7 @@ export const bgRankCommand: CommandHandler = {
   description: "Classement Battlegrounds d'un joueur, en solo ou en duo (battletag du streamer par défaut)",
   usage: "[battletag ou rang] [eu|us|ap]",
   cooldown: 0.5,
-  category: "battlegrounds",
+  category: "leaderboard",
   execute: async (channel: string, user: string, params: string[], msg: ChatMessage): Promise<CommandResponse> => {
     const typedCommand = msg.text.slice(1).split(" ")[0]?.toLowerCase() ?? "";
     const isDuo = ["bgrankduo", "bgduo"].includes(typedCommand);

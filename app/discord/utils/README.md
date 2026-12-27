@@ -5,9 +5,9 @@ Standalone utilities for managing Discord slash commands.
 ## Utilities
 
 - **get-commands-data.ts** - Shared utility to prepare commands data for deployment
-- **deploy-guild-commands.ts** - Deploy commands to one guild and keep the ones from other projects (api.cool uses the same Discord application)
+- **guild-commands.ts** - Deploy or delete commands in one guild and keep the ones from other projects
 - **deploy-commands.ts** - Deploy commands to all guilds
-- **delete-commands.ts** - Delete all application commands
+- **delete-commands.ts** - Delete Askobot's commands from all guilds
 
 ## Deploy Commands
 
@@ -26,13 +26,13 @@ This will:
 
 ## Delete Commands
 
-Delete all Discord application commands:
+Delete Askobot's commands from all guilds the bot is in:
 
 ```bash
 node app/discord/utils/delete-commands.ts
 ```
 
-This will remove all global application commands from Discord.
+The commands of other projects are kept.
 
 ## Environment Variables Required
 

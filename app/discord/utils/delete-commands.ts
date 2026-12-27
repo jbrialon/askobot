@@ -1,7 +1,8 @@
-import { REST, Routes } from "discord.js";
+import { Client, Events, GatewayIntentBits, REST } from "discord.js";
+import { deleteGuildCommands } from "./guild-commands.ts";
 
 /**
- * Delete all Discord application commands
+ * Delete Askobot's commands from all guilds
  * Can be run independently with: node app/discord/utils/delete-commands.ts
  */
 export async function deleteCommands() {
@@ -14,15 +15,37 @@ export async function deleteCommands() {
 
   const rest = new REST().setToken(token);
 
+  // Create a temporary client to access guilds
+  const client = new Client({
+    intents: [GatewayIntentBits.Guilds],
+  });
+
   try {
-    console.log("Starting to delete all application commands...");
+    console.log("Started deleting Askobot's commands across all guilds.");
 
-    await rest.put(Routes.applicationCommands(clientId), { body: [] });
+    // Wait for client to be ready
+    await new Promise<void>((resolve, reject) => {
+      client.once(Events.ClientReady, () => resolve());
+      client.login(token).catch(reject);
+    });
 
-    console.log("Successfully deleted all application commands.");
+    let cleanedCount = 0;
+    for (const guild of client.guilds.cache.values()) {
+      try {
+        const { deleted, kept } = await deleteGuildCommands(rest, clientId, guild.id);
+        console.log(`Deleted ${deleted} commands from ${guild.name} (${guild.id}), kept ${kept} from other projects`);
+        cleanedCount++;
+      } catch (error) {
+        console.error(`Failed to delete from ${guild.name}:`, error instanceof Error ? error.message : String(error));
+      }
+    }
+
+    console.log(`Cleaned ${cleanedCount}/${client.guilds.cache.size} guilds.`);
   } catch (error) {
     console.error("Error deleting commands:", error);
     throw error;
+  } finally {
+    await client.destroy();
   }
 }
 

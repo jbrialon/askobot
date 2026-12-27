@@ -9,8 +9,14 @@ export interface CommandResponse {
 }
 
 // A channel can turn off a whole category, e.g. "battlegrounds" for a streamer who doesn't play it
-export const COMMAND_CATEGORIES = ["general", "battlegrounds"] as const;
+export const COMMAND_CATEGORIES = ["general", "battlegrounds", "leaderboard"] as const;
 export type CommandCategory = (typeof COMMAND_CATEGORIES)[number];
+
+// Battlegrounds is the main switch: turning it off turns the leaderboard off too
+export const isCategoryEnabled = (disabledCategories: CommandCategory[], category: CommandCategory): boolean => {
+  if (category === "leaderboard" && disabledCategories.includes("battlegrounds")) return false;
+  return !disabledCategories.includes(category);
+};
 
 export interface CommandHandler {
   name: string;

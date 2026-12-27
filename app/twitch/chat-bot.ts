@@ -5,6 +5,7 @@ import { EventEmitter } from "events";
 
 import channelStore from "../channels/channel-store.ts";
 import { commands } from "./commands/index.ts";
+import { isCategoryEnabled } from "./commands/types.ts";
 import { getDevChannel } from "./dev-channel.ts";
 import { log } from "../log.ts";
 import memoryCore from "../core/cores/memoryCore.ts";
@@ -100,7 +101,8 @@ class ChatBot extends EventEmitter {
       if (command) {
         try {
           // Check if the channel turned off this command's category
-          if (channelStore.findByLogin(channel)?.disabledCategories.includes(command.category)) {
+          const channelConfig = channelStore.findByLogin(channel);
+          if (channelConfig && !isCategoryEnabled(channelConfig.disabledCategories, command.category)) {
             return;
           }
 

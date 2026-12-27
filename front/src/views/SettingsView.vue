@@ -56,6 +56,13 @@
                   </div>
                   <input v-model="form.battlegrounds" type="checkbox" class="settings__check" />
                 </label>
+                <label v-if="form.battlegrounds" class="settings__row settings__row--clickable settings__row--nested">
+                  <div class="settings__text">
+                    <b>!bgrank</b>
+                    <small>Si tu as déjà WalliiBot sur ta chaîne, tu peux désactiver le !bgrank d'Askobot</small>
+                  </div>
+                  <input v-model="form.leaderboard" type="checkbox" class="settings__check" />
+                </label>
               </div>
             </section>
 
@@ -264,6 +271,7 @@ interface DiscordForm {
 
 interface SettingsForm {
   battlegrounds: boolean;
+  leaderboard: boolean;
   maxChar: number;
   battletag: string;
   overlayHidden: boolean;
@@ -311,6 +319,7 @@ export default defineComponent({
       status: "loading" as Status,
       form: {
         battlegrounds: true,
+        leaderboard: true,
         maxChar: 300,
         battletag: "",
         overlayHidden: false,
@@ -409,6 +418,7 @@ export default defineComponent({
       }
       return (
         this.form.battlegrounds !== this.savedForm.battlegrounds ||
+        this.form.leaderboard !== this.savedForm.leaderboard ||
         this.form.maxChar !== this.savedForm.maxChar ||
         this.form.battletag !== this.savedForm.battletag ||
         this.form.overlayHidden !== this.savedForm.overlayHidden
@@ -536,9 +546,12 @@ export default defineComponent({
       this.applySettings((await response.json()) as ChannelSettings);
     },
     applySettings(settings: ChannelSettings): void {
-      this.otherDisabledCategories = settings.disabledCategories.filter((category) => category !== "battlegrounds");
+      this.otherDisabledCategories = settings.disabledCategories.filter(
+        (category) => category !== "battlegrounds" && category !== "leaderboard",
+      );
       const form: SettingsForm = {
         battlegrounds: !settings.disabledCategories.includes("battlegrounds"),
+        leaderboard: !settings.disabledCategories.includes("leaderboard"),
         maxChar: settings.maxChar,
         battletag: settings.battletag ?? "",
         overlayHidden: settings.overlayHidden,
@@ -546,6 +559,7 @@ export default defineComponent({
       this.form = form;
       this.savedForm = {
         battlegrounds: form.battlegrounds,
+        leaderboard: form.leaderboard,
         maxChar: form.maxChar,
         battletag: form.battletag,
         overlayHidden: form.overlayHidden,
@@ -574,11 +588,21 @@ export default defineComponent({
         this.saveStatus = "error";
       }
     },
+    buildDisabledCategories(): string[] {
+      const disabledCategories = this.otherDisabledCategories.slice();
+      if (!this.form.battlegrounds) {
+        disabledCategories.push("battlegrounds");
+      }
+      if (!this.form.leaderboard) {
+        disabledCategories.push("leaderboard");
+      }
+      return disabledCategories;
+    },
     async saveSettings(): Promise<void> {
       const settings: ChannelSettings = {
         maxChar: this.form.maxChar,
         battletag: this.form.battletag || null,
-        disabledCategories: this.form.battlegrounds ? this.otherDisabledCategories : this.otherDisabledCategories.concat("battlegrounds"),
+        disabledCategories: this.buildDisabledCategories(),
         overlayHidden: this.form.overlayHidden,
       };
       const response = await fetch(`/api/settings/${encodeURIComponent(this.channel)}`, {
@@ -784,6 +808,10 @@ export default defineComponent({
 
 .settings__row--clickable {
   cursor: pointer;
+}
+
+.settings__row--nested {
+  padding-left: 26px;
 }
 
 .settings__text {

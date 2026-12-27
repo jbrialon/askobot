@@ -11,6 +11,7 @@ import { findMentionedPlayers } from "../../battlegrounds/leaderboard.ts";
 import type { ChannelData } from "../../twitch/channel-data.ts";
 import type { ContextVars, BuildContextParams, IntentClassification } from "../types.ts";
 import type { Channel } from "../../channels/types.ts";
+import { isCategoryEnabled } from "../../twitch/commands/types.ts";
 
 /**
  * ContextCore - AskOS Contextual Analysis Module
@@ -50,16 +51,20 @@ export class ContextCore {
     return "";
   }
 
-  private buildAvailableCommands(platform: "twitch" | "discord", battlegroundsEnabled: boolean): string {
+  private buildAvailableCommands(platform: "twitch" | "discord", battlegroundsEnabled: boolean, leaderboardEnabled: boolean): string {
     if (platform === "twitch") {
       if (!battlegroundsEnabled) {
         return `## Available Commands\n- !askobot (!askowbot) — Ask you any question`;
       }
 
-      return `## Available Commands
-- !askobot (!askowbot) — Ask you any question
+      const leaderboardCommands = leaderboardEnabled
+        ? `
 - !bgrank (!bg) — Check a player's Hearthstone Battlegrounds rank
-- !bgrankduo (!bgduo) — Check a player's Hearthstone Battlegrounds Duo rank
+- !bgrankduo (!bgduo) — Check a player's Hearthstone Battlegrounds Duo rank`
+        : "";
+
+      return `## Available Commands
+- !askobot (!askowbot) — Ask you any question${leaderboardCommands}
 - !card — Get information about a Hearthstone card
 - !hero — Get information about a Hearthstone Battlegrounds hero
 - !trinket — Get information about a Hearthstone trinket
@@ -244,10 +249,14 @@ export class ContextCore {
     // Personality - dynamically filtered based on maxChar
     const personality = personalityCore.buildPersonality(maxChar);
 
-    const battlegroundsEnabled = !channelConfig.disabledCategories.includes("battlegrounds");
+    const battlegroundsEnabled = isCategoryEnabled(channelConfig.disabledCategories, "battlegrounds");
+    const leaderboardEnabled = isCategoryEnabled(channelConfig.disabledCategories, "leaderboard");
 
     // Available Commands - gated by intent classification (chat only)
-    const availableCommands = params.type === "chat" && intent?.needsCommands ? this.buildAvailableCommands(platform, battlegroundsEnabled) : "";
+    const availableCommands =
+      params.type === "chat" && intent?.needsCommands
+        ? this.buildAvailableCommands(platform, battlegroundsEnabled, leaderboardEnabled)
+        : "";
 
     // Game Data - gated by intent classification, branch on search strategy
     let gameData = "";
