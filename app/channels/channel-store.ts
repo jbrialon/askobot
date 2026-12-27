@@ -61,10 +61,6 @@ class ChannelStore {
     return this.getChannels().find((channel) => channel.discordGuilds.includes(guildId));
   }
 
-  getPending(): Channel[] {
-    return this.channels.filter((channel) => channel.status === "pending");
-  }
-
   getAll(): Channel[] {
     return this.channels;
   }

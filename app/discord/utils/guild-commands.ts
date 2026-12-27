@@ -3,7 +3,9 @@ import { type APIApplicationCommand, type REST, Routes } from "discord.js";
 import { commands } from "../commands/index.ts";
 import { getCommandsData } from "./get-commands-data.ts";
 
-const ownCommandNames = new Set(commands.map((command) => command.data.name));
+const RETIRED_COMMAND_NAMES = ["channel", "setpatch"];
+
+const ownCommandNames = new Set(commands.map((command) => command.data.name).concat(RETIRED_COMMAND_NAMES));
 
 const splitExistingCommands = async (rest: REST, clientId: string, guildId: string) => {
   const existingCommands = (await rest.get(Routes.applicationGuildCommands(clientId, guildId))) as APIApplicationCommand[];

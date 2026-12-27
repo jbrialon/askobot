@@ -16,6 +16,11 @@ export function getManagedChannels(twitchId: string): string[] {
   return channel?.status === "approved" ? [channel.twitchLogin] : [];
 }
 
+// The admin can always log in
+export function canLogIn(twitchId: string): boolean {
+  return isAdmin(twitchId) || getManagedChannels(twitchId).length > 0;
+}
+
 // The channel from the URL, only if the logged-in user manages it
 export function findManagedChannel(req: Request, res: Response): Channel | undefined {
   const channel = channelStore.findByLogin(req.params["channel"]);
@@ -31,7 +36,7 @@ export function findManagedChannel(req: Request, res: Response): Channel | undef
 export function requireLogin(req: Request, res: Response, next: NextFunction): void {
   const twitchId = req.session.twitchId;
 
-  if (!twitchId || getManagedChannels(twitchId).length === 0) {
+  if (!twitchId || !canLogIn(twitchId)) {
     res.status(401).json({ error: "Not logged in" });
     return;
   }

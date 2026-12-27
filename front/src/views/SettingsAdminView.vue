@@ -25,16 +25,7 @@
               <span role="columnheader"></span>
             </div>
 
-            <component
-              :is="channel.status === 'approved' ? 'RouterLink' : 'div'"
-              v-for="channel in channels"
-              :key="channel.login"
-              :to="channel.status === 'approved' ? { name: 'settings' } : undefined"
-              class="admin__row"
-              :class="{ 'admin__row--link': channel.status === 'approved' }"
-              role="row"
-              @click="channel.status === 'approved' && dashboard.selectChannel(channel.login)"
-            >
+            <div v-for="channel in channels" :key="channel.twitchId" class="admin__row" role="row">
               <span class="admin__name" role="cell">
                 <img v-if="channel.avatarUrl" :src="channel.avatarUrl" alt="" width="20" height="20" />
                 <span v-else class="admin__avatar"></span>
@@ -50,9 +41,38 @@
                   {{ channel.status === "approved" ? "Approuvée" : "En attente" }}
                 </span>
               </span>
-              <span class="admin__go" role="cell">{{ channel.status === "approved" ? "Modifier →" : "" }}</span>
-            </component>
+              <span class="admin__actions" role="cell">
+                <RouterLink
+                  v-if="channel.status === 'approved'"
+                  :to="{ name: 'settings' }"
+                  class="admin__action"
+                  :aria-label="`Modifier ${channel.login}`"
+                  @click="dashboard.selectChannel(channel.login)"
+                  >Modifier</RouterLink
+                >
+                <button
+                  type="button"
+                  class="admin__action"
+                  :aria-label="`${channel.status === 'approved' ? 'Bloquer' : 'Approuver'} ${channel.login}`"
+                  :disabled="busyChannelId !== ''"
+                  @click="setStatus(channel, channel.status === 'approved' ? 'pending' : 'approved')"
+                >
+                  {{ channel.status === "approved" ? "Bloquer" : "Approuver" }}
+                </button>
+                <button
+                  type="button"
+                  class="admin__action admin__action--danger"
+                  :aria-label="`Supprimer ${channel.login}`"
+                  :disabled="busyChannelId !== ''"
+                  @click="removeChannel(channel)"
+                >
+                  Supprimer
+                </button>
+              </span>
+            </div>
           </div>
+
+          <p v-if="errorMessage" class="admin__error" role="alert">{{ errorMessage }}</p>
 
           <footer class="admin__footer">
             <RouterLink :to="{ name: 'settings' }" class="link admin__back" @click="dashboard.clearSelectedChannel()"
@@ -70,11 +90,14 @@ import { defineComponent } from "vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
 import { useDashboardStore, type DashboardUser } from "@/stores/dashboard";
 
+type ChannelStatus = "pending" | "approved";
+
 interface AdminChannel {
+  twitchId: string;
   login: string;
   avatarUrl: string | null;
   createdAt: string;
-  status: "pending" | "approved";
+  status: ChannelStatus;
   battlegrounds: boolean;
   discord: boolean;
   maxChar: number;
@@ -92,6 +115,8 @@ export default defineComponent({
     return {
       user: null as DashboardUser | null,
       channels: [] as AdminChannel[],
+      busyChannelId: "",
+      errorMessage: "",
     };
   },
   computed: {
@@ -128,13 +153,50 @@ export default defineComponent({
     formatDate(isoDate: string): string {
       return dateFormat.format(new Date(isoDate));
     },
+    async requestAdmin(method: "PUT" | "DELETE", path: string, body?: object): Promise<void> {
+      const response = await fetch(`/api/settings/admin/channels/${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : null,
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+    },
+    async runAction(channel: AdminChannel, action: () => Promise<void>): Promise<void> {
+      this.busyChannelId = channel.twitchId;
+      this.errorMessage = "";
+      try {
+        await action();
+      } catch (error) {
+        console.error(`Action impossible sur ${channel.login} :`, error);
+        this.errorMessage = `L'action sur ${channel.login} a échoué, réessaie`;
+      } finally {
+        this.busyChannelId = "";
+      }
+    },
+    async setStatus(channel: AdminChannel, status: ChannelStatus): Promise<void> {
+      await this.runAction(channel, async () => {
+        await this.requestAdmin("PUT", `${channel.twitchId}/status`, { status });
+        channel.status = status;
+      });
+    },
+    async removeChannel(channel: AdminChannel): Promise<void> {
+      const confirmed = window.confirm(`Supprimer la chaine de ${channel.login}?`);
+      if (!confirmed) return;
+
+      await this.runAction(channel, async () => {
+        await this.requestAdmin("DELETE", channel.twitchId);
+        this.channels = this.channels.filter((otherChannel) => otherChannel.twitchId !== channel.twitchId);
+      });
+    },
   },
 });
 </script>
 
 <style scoped>
 .admin {
-  width: 1000px;
+  width: 1120px;
   max-width: calc(100vw - 80px);
   background: rgb(255 255 255 / 0.9);
 }
@@ -168,7 +230,7 @@ export default defineComponent({
 .admin__head,
 .admin__row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1.1fr 0.7fr 0.5fr 1.2fr 1fr 80px;
+  grid-template-columns: 1.6fr 1fr 1.1fr 0.7fr 0.5fr 1.2fr 1fr 210px;
   align-items: center;
   gap: 12px;
   padding: 0 8px;
@@ -188,21 +250,10 @@ export default defineComponent({
   border-bottom: 1px solid var(--divider-color);
   color: var(--ink-color);
   font-size: 12px;
-  text-decoration: none;
 }
 
-.admin__row--link:hover {
+.admin__row:hover {
   background: rgb(232 100 60 / 0.08);
-}
-
-.admin__row--link:hover .admin__go {
-  color: var(--ink-color);
-  text-decoration-color: currentColor;
-}
-
-.admin__row--link:focus-visible {
-  outline: 2px solid var(--label-color);
-  outline-offset: -2px;
 }
 
 .admin__name {
@@ -254,13 +305,47 @@ export default defineComponent({
   background: var(--orange-color);
 }
 
-.admin__go {
-  color: var(--muted-color);
+.admin__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.admin__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-color);
+  font: inherit;
   font-size: 11px;
-  text-align: right;
-  text-decoration: underline transparent;
+  text-decoration: underline;
   text-underline-offset: 3px;
-  transition: var(--hover-fade);
+  cursor: pointer;
+}
+
+.admin__action:hover {
+  color: var(--orange-dark-color);
+}
+
+.admin__action:focus-visible {
+  outline: 2px solid var(--label-color);
+  outline-offset: 2px;
+}
+
+.admin__action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin__action--danger,
+.admin__error {
+  color: #a8401c;
+}
+
+.admin__error {
+  margin: 12px 0 0;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .admin__footer {
@@ -286,7 +371,7 @@ export default defineComponent({
 
   .admin__head,
   .admin__row {
-    min-width: 840px;
+    min-width: 980px;
   }
 }
 </style>

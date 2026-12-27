@@ -74,7 +74,8 @@ export class ContextCore {
 - !patch (!patchnotes, !maj) — Get the link to the latest Battlegrounds patch notes`;
     }
 
-    return `## Available Commands\n- /askobot — Ask you any question directly in Discord`;
+    const patchCommand = battlegroundsEnabled ? "\n- /patch: Get the link to the latest Battlegrounds patch notes" : "";
+    return `## Available Commands\n- /askobot: Ask you any question directly in Discord${patchCommand}`;
   }
 
   /**

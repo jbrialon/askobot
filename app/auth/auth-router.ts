@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Router, type Response } from "express";
 import { getTokenInfo } from "@twurple/auth";
 import { getUserOauthTokens } from "../twitch/auth-clients.ts";
-import { getManagedChannels, isAdmin, requireLogin } from "./access.ts";
+import { canLogIn, getManagedChannels, isAdmin, requireLogin } from "./access.ts";
 
 const router = Router();
 
@@ -61,7 +61,7 @@ router.get("/callback", async (req, res) => {
       redirectWithError(res, "failed");
       return;
     }
-    if (getManagedChannels(twitchId).length === 0) {
+    if (!canLogIn(twitchId)) {
       redirectWithError(res, "not-registered");
       return;
     }

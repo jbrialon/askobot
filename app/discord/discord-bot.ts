@@ -106,18 +106,6 @@ class DiscordBot extends EventEmitter {
           console.error("[DiscordBot] Could not send the error message:", replyError);
         }
       }
-      return;
-    }
-
-    // Discord asks for suggestions while an option with autocomplete is being typed
-    if (interaction.isAutocomplete()) {
-      const command = this.commands.get(interaction.commandName);
-
-      try {
-        await command?.autocomplete?.(interaction);
-      } catch (error) {
-        console.error(`Autocomplete failed for ${interaction.commandName}:`, error);
-      }
     }
   }
 

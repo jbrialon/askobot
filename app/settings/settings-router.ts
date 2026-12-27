@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { approveChannel, removeChannel, suspendChannel } from "../channels/channel-lifecycle.ts";
 import channelStore from "../channels/channel-store.ts";
 import type { Channel, ChannelSettings } from "../channels/types.ts";
 import { findManagedChannel, requireAdmin, requireLogin } from "../auth/access.ts";
@@ -27,6 +28,7 @@ router.get("/admin/channels", requireLogin, requireAdmin, async (_req, res) => {
 
   res.json(
     channels.map((channel) => ({
+      twitchId: channel.twitchId,
       login: channel.twitchLogin,
       avatarUrl: avatars.get(channel.twitchId) ?? null,
       createdAt: channel.createdAt,
@@ -37,6 +39,47 @@ router.get("/admin/channels", requireLogin, requireAdmin, async (_req, res) => {
       battletag: channel.battletag,
     })),
   );
+});
+
+const statusSchema = z.object({
+  status: z.enum(["pending", "approved"]),
+});
+
+// Pending = blocked
+router.put("/admin/channels/:twitchId/status", requireLogin, requireAdmin, async (req, res) => {
+  const parsed = statusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid status", issues: parsed.error.issues });
+    return;
+  }
+
+  const twitchId = String(req.params["twitchId"]);
+
+  try {
+    const updatedChannel = parsed.data.status === "approved" ? await approveChannel(twitchId) : await suspendChannel(twitchId);
+    if (!updatedChannel) {
+      res.status(404).json({ error: "Unknown channel" });
+      return;
+    }
+    res.json({ status: updatedChannel.status });
+  } catch (error) {
+    console.error("[Settings] Could not change the channel status:", error);
+    res.status(500).json({ error: "Could not change the status" });
+  }
+});
+
+router.delete("/admin/channels/:twitchId", requireLogin, requireAdmin, async (req, res) => {
+  try {
+    const channel = await removeChannel(String(req.params["twitchId"]), "removed from the admin");
+    if (!channel) {
+      res.status(404).json({ error: "Unknown channel" });
+      return;
+    }
+    res.status(204).end();
+  } catch (error) {
+    console.error("[Settings] Could not remove the channel:", error);
+    res.status(500).json({ error: "Could not remove the channel" });
+  }
 });
 
 const settingsSchema = z.object({

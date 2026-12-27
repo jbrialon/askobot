@@ -25,8 +25,8 @@ const readCurrentPatch = (): string | null => {
 const PATCH_SUMMARY_LABELS = {
   "up-to-date": "Already up to date",
   updated: "Updated from the Blizzard patch notes",
-  "not-published": "Blizzard notes not found yet, retrying every night (or use /setpatch)",
-  failed: "Failed, retrying every night (or use /setpatch)",
+  "not-published": "Blizzard notes not found yet, retrying every night",
+  failed: "Failed, retrying every night",
   "no-version": "No patch version from hsbg.cards",
 };
 

@@ -6,7 +6,7 @@ const PATCH_FILE = join(process.cwd(), "db/patch.json");
 export interface PatchData {
   urlFr: string;
   urlEn: string;
-  version?: string | undefined; // Patch the summary was made for, undefined when set by hand with /setpatch
+  version?: string | undefined; // Patch the summary was made for, undefined when set by hand
   content?: string | undefined;
   updatedAt: string;
 }
