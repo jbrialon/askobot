@@ -56,6 +56,16 @@ export class KnowledgeCore {
   }
 
   /**
+   * Picks one random description and adds all the facts after it
+   */
+  private describeMember(member: CommunityMember): string {
+    const randomDescription = member.descriptions[Math.floor(Math.random() * member.descriptions.length)];
+    const facts = member.facts ?? [];
+
+    return [randomDescription].concat(facts).join(" ");
+  }
+
+  /**
    * Builds the streamer Markdown section for the prompt
    */
   buildStreamer(channel: string): string {
@@ -65,10 +75,9 @@ export class KnowledgeCore {
       return ""; // No streamer found for this channel
     }
 
-    const randomDescription = streamer.descriptions[Math.floor(Math.random() * streamer.descriptions.length)];
     const aliases = streamer.alias.length > 0 ? ` (aliases: ${streamer.alias.join(", ")})` : "";
 
-    return `## Streamer: ${streamer.name}${aliases} — gender: ${streamer.gender}\n${randomDescription}`;
+    return `## Streamer: ${streamer.name}${aliases} — gender: ${streamer.gender}\n${this.describeMember(streamer)}`;
   }
 
   /**
@@ -91,9 +100,8 @@ export class KnowledgeCore {
 
     const membersList = members
       .map((member) => {
-        const randomDescription = member.descriptions[Math.floor(Math.random() * member.descriptions.length)];
         const aliases = member.alias.length > 0 ? ` (aliases: ${member.alias.join(", ")})` : "";
-        return `- ${member.name}${aliases} — gender: ${member.gender}: ${randomDescription}`;
+        return `- ${member.name}${aliases} — gender: ${member.gender}: ${this.describeMember(member)}`;
       })
       .join("\n");
 
