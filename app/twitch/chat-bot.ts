@@ -187,7 +187,9 @@ class ChatBot extends EventEmitter {
   // Only joins channels from the list, so development stays on DEV_CHANNEL
   public addChannel(channel: string) {
     if (!this.getChannelsToJoin().includes(channel)) return;
-    this.chatClient.join(channel);
+    this.chatClient.join(channel).catch((error) => {
+      console.error(`[ChatBot] Could not join ${channel}:`, error);
+    });
   }
 
   public removeChannel(channel: string) {

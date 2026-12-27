@@ -11,6 +11,8 @@ if (!WEBHOOK_SECRET) {
   throw new Error("TWITCH_EVENTSUB_SECRET environment variable must be set");
 }
 
+const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+
 const ACTIVE_STATUSES: HelixEventSubSubscriptionStatus[] = ["enabled", "webhook_callback_verification_pending"];
 
 // One subscription for the whole app: Twitch tells us when any streamer removes Askobot from their connections
@@ -120,6 +122,21 @@ export async function setupEventSubSubscriptions() {
     console.error("Failed to setup EventSub subscriptions:", error);
     throw error;
   }
+}
+
+// Brings back subscriptions Twitch revoked while the app was down and couldn't be told
+export function startEventSubCheck() {
+  // Development shares the Twitch app with production, so it must not touch its subscriptions
+  if (process.env["APP_ENV"] === "development") return;
+
+  const check = () => {
+    setupEventSubSubscriptions().catch((error) => {
+      console.error("[EventSub] Subscription check failed:", error);
+    });
+  };
+
+  check();
+  setInterval(check, CHECK_INTERVAL);
 }
 
 export async function cleanupEventSubSubscriptions() {

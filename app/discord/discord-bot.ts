@@ -75,6 +75,7 @@ class DiscordBot extends EventEmitter {
     this.client.once(Events.ClientReady, this.handleReady.bind(this));
     this.client.on(Events.GuildCreate, this.handleGuildJoin.bind(this));
     this.client.on(Events.GuildDelete, (guild) => this.emit("guild-left", guild.id));
+    this.client.on(Events.Error, (error) => console.error("[DiscordBot] Client error:", error));
   }
 
   private async handleInteraction(interaction: any) {
@@ -95,10 +96,14 @@ class DiscordBot extends EventEmitter {
           flags: MessageFlags.Ephemeral,
         };
 
-        if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errorMessage);
-        } else {
-          await interaction.reply(errorMessage);
+        try {
+          if (interaction.replied || interaction.deferred) {
+            await interaction.followUp(errorMessage);
+          } else {
+            await interaction.reply(errorMessage);
+          }
+        } catch (replyError) {
+          console.error("[DiscordBot] Could not send the error message:", replyError);
         }
       }
       return;
@@ -250,7 +255,10 @@ class DiscordBot extends EventEmitter {
   }
 
   private connect() {
-    this.client.login(this.token);
+    this.client.login(this.token).catch((error) => {
+      console.error("[DiscordBot] Login failed:", error);
+      process.exit(1);
+    });
   }
 
   public async disconnect() {

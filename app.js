@@ -18,7 +18,7 @@ import channelStore from "./app/channels/channel-store.ts";
 import { initChannelData } from "./app/twitch/channel-data.ts";
 import { oAuthTokenMiddleWare } from "./app/twitch/oauth-token-middleware.ts";
 import { eventSubMiddleware } from "./app/twitch/eventsub-middleware.ts";
-import { cleanupEventSubSubscriptions } from "./app/twitch/eventsub-setup.ts";
+import { cleanupEventSubSubscriptions, startEventSubCheck } from "./app/twitch/eventsub-setup.ts";
 import chatBot from "./app/twitch/chat-bot.ts";
 import commandsRouter from "./app/twitch/commands-router.ts";
 import channelsRouter from "./app/twitch/channels-router.ts";
@@ -105,6 +105,7 @@ async function startServer() {
 
   server.listen(process.env["APP_PORT"], () => {
     console.log(`Askobot Front End is running at ${process.env["APP_URL"]}`);
+    startEventSubCheck();
   });
 
   // EventSub manual cleanup
@@ -137,4 +138,13 @@ async function startServer() {
   }
 }
 
-startServer();
+// Safety net: a forgotten catch gets logged instead of stopping the bot on every channel
+process.on("unhandledRejection", (reason) => {
+  console.error("[App] Unhandled rejection:", reason);
+});
+
+// A failed start has to stop the app, so the container can restart it
+startServer().catch((error) => {
+  console.error("[App] Could not start:", error);
+  process.exit(1);
+});

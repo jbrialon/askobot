@@ -8,6 +8,8 @@ import { handleChannelPointReward } from "./events/channel-point-reward.ts";
 import { handleChannelUpdate } from "./events/channel-update.ts";
 import { handleChannelRaid } from "./events/channel-raid.ts";
 import { resolveEventChannel } from "./dev-channel.ts";
+import { setupEventSubSubscriptions } from "./eventsub-setup.ts";
+import { retry } from "../utils/utils.ts";
 import channelStore from "../channels/channel-store.ts";
 import { handleRevokedAuthorization } from "../channels/channel-lifecycle.ts";
 
@@ -15,6 +17,7 @@ interface EventSubEvent {
   subscription: {
     id: string;
     type: string;
+    status?: string;
     version: string;
     condition: any;
     transport: {
@@ -35,6 +38,9 @@ interface EventSubRequest extends Request {
 // Track processed messages to prevent duplicate event handling
 const processedMessageIds = new Set<string>();
 const MESSAGE_ID_EXPIRY = 10 * 60 * 1000; // 10 minutes
+
+const REVOKE_ATTEMPTS = 3;
+const REVOKE_RETRY_DELAY = 10 * 1000;
 
 export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
   try {
@@ -82,8 +88,8 @@ export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
 
     // Handle subscription revocation
     if (messageType === "revocation") {
-      console.log("EventSub subscription revoked:", req.body.subscription);
       res.status(204).send();
+      await handleRevokedSubscription(req.body.subscription);
       return;
     }
 
@@ -102,10 +108,8 @@ export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
         processedMessageIds.delete(messageId);
       }, MESSAGE_ID_EXPIRY);
 
-      // Process the event based on subscription type
-      await handleEventSubNotification(req.body);
-
       res.status(204).send();
+      await processNotification(req.body);
       return;
     }
 
@@ -114,6 +118,36 @@ export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
   } catch (error) {
     console.error("Error processing EventSub webhook:", error);
     res.status(500).send("Internal Server Error");
+  }
+}
+
+async function processNotification(eventData: EventSubEvent) {
+  try {
+    await handleEventSubNotification(eventData);
+  } catch (error) {
+    console.error(`[EventSub] ${eventData.subscription.type} failed:`, error);
+    log.error({
+      user: "EventSub",
+      message: `${eventData.subscription.type} failed: ${error instanceof Error ? error.message : String(error)}`,
+      channel: eventData.event?.broadcaster_user_login ?? "system",
+    });
+  }
+}
+
+async function handleRevokedSubscription(subscription: EventSubEvent["subscription"]) {
+  log.warn({
+    user: "EventSub",
+    message: `Subscription revoked: ${subscription.type} (${subscription.status})`,
+    channel: subscription.condition?.broadcaster_user_id ?? "system",
+  });
+
+  // The other reasons come from the streamer or Twitch, creating it again would be refused
+  if (subscription.status !== "notification_failures_exceeded") return;
+
+  try {
+    await setupEventSubSubscriptions();
+  } catch (error) {
+    console.error("[EventSub] Could not create the revoked subscription again:", error);
   }
 }
 
@@ -191,7 +225,7 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
       break;
 
     case "user.authorization.revoke":
-      await handleRevokedAuthorization(event.user_id);
+      await retry(() => handleRevokedAuthorization(event.user_id), REVOKE_ATTEMPTS, REVOKE_RETRY_DELAY);
       break;
 
     case "channel.channel_points_custom_reward_redemption.update":

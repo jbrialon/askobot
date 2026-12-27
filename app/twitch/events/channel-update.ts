@@ -12,7 +12,7 @@ export async function handleChannelUpdate(event: any) {
   }
 
   // Update channel data with new info
-  updateChannelInfo(channel, {
+  await updateChannelInfo(channel, {
     displayName: event.broadcaster_user_name,
     title: event.title,
     gameName: event.category_name,

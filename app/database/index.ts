@@ -3,6 +3,10 @@ import type { IntentClassification, AskOSResponse } from "../core/types.ts";
 
 export const dbPool = new Pool();
 
+dbPool.on("error", (error) => {
+  console.error("[Database] Idle connection lost:", error.message);
+});
+
 export async function setupDatabase() {
   await dbPool.query(`
     CREATE TABLE IF NOT EXISTS interactions (

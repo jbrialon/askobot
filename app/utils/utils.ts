@@ -13,4 +13,17 @@ const cleanText = (text: string | undefined): string => {
     .trim();
 };
 
-export { getFrenchOrdinal, cleanText };
+// Runs an action again when it fails, only for actions that are safe to run twice
+const retry = async <Result>(action: () => Promise<Result>, attempts: number, delay: number): Promise<Result> => {
+  for (let attempt = 1; attempt < attempts; attempt++) {
+    try {
+      return await action();
+    } catch (error) {
+      console.warn(`[Retry] Attempt ${attempt}/${attempts} failed:`, error instanceof Error ? error.message : error);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  return action();
+};
+
+export { getFrenchOrdinal, cleanText, retry };

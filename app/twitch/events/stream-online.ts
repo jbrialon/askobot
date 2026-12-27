@@ -42,6 +42,21 @@ export async function handleStreamOnline(event: any) {
     channel: channel,
   });
 
+  // A failed chat message doesn't cancel the Discord announcement
+  try {
+    await sendChatMessage(channel);
+  } catch (error) {
+    console.error("[stream-online] Chat message failed:", error);
+  }
+
+  // Send Discord notification with AskOS-generated message if configured for this channel
+  const notifications = channelConfig?.discordNotifications;
+  if (notifications?.channelId && notifications.announceLive !== false) {
+    await sendDiscordNotification(channel, notifications.guildId, notifications.channelId, notifications.roleId ?? null, channelData);
+  }
+}
+
+async function sendChatMessage(channel: string) {
   const response = await askOS.reactToEvent({
     channel,
     eventType: EVENT_STREAM_ONLINE,
@@ -50,16 +65,22 @@ export async function handleStreamOnline(event: any) {
   });
 
   if (response?.message) {
-    chatBot.say(channel, {
-      ...response,
-      emoji: "🚨",
-    });
+    chatBot.say(channel, { message: response.message, emoji: "🚨" });
   }
+}
 
-  // Send Discord notification with AskOS-generated message if configured for this channel
-  const notifications = channelConfig?.discordNotifications;
-  if (notifications?.channelId && notifications.announceLive !== false) {
-    await sendDiscordNotification(channel, notifications.guildId, notifications.channelId, notifications.roleId ?? null, channelData);
+async function writeAnnouncement(channel: string, channelData: ChannelData): Promise<string> {
+  try {
+    const { message } = await askOS.reactToEvent({
+      channel,
+      eventType: EVENT_STREAM_ONLINE,
+      eventData: buildEventData(channelData),
+      platform: "twitch",
+    });
+    return message;
+  } catch (error) {
+    console.error("[stream-online] AI announcement failed:", error);
+    return `${channelData.displayName} est en live !`;
   }
 }
 
@@ -83,18 +104,14 @@ async function sendDiscordNotification(
     return;
   }
 
-  // Build event context for AI to generate personalized stream announcement
-  const eventData = buildEventData(channelData);
-  const { message } = await askOS.reactToEvent({
-    channel,
-    eventType: EVENT_STREAM_ONLINE,
-    eventData,
-    platform: "twitch",
-  });
+  const message = await writeAnnouncement(channel, channelData);
 
   // Create Discord embed with stream information and send notification
   const embed = buildDiscordEmbed(channel, channelData);
-  await discordBot.say(guildId, channelId, message, [embed], roleId);
+  const sent = await discordBot.say(guildId, channelId, message, [embed], roleId);
+  if (!sent) {
+    log.error({ user: "EventSub", message: "Live announcement not sent on Discord", channel });
+  }
 }
 
 /**
@@ -120,25 +137,23 @@ function buildDiscordEmbed(channel: string, channelData: ChannelData): EmbedBuil
   const { displayName, profilePictureUrl, title, gameName, gameThumbnail, thumbnail, isGame } = channelData;
   const twitchUrl = `https://www.twitch.tv/${channel}`;
 
-  return new EmbedBuilder()
-    .setAuthor({
-      name: displayName,
-      iconURL: profilePictureUrl,
-      url: twitchUrl,
-    })
-    .setTitle(title)
+  const embed = new EmbedBuilder()
+    .setAuthor(
+      profilePictureUrl ? { name: displayName, iconURL: profilePictureUrl, url: twitchUrl } : { name: displayName, url: twitchUrl },
+    )
+    .setTitle(title || displayName)
     .setURL(twitchUrl)
     .setColor("#9146FF")
     .setThumbnail(gameThumbnail || null)
-    .addFields({
-      name: isGame ? "Jeu" : "Catégorie",
-      value: gameName,
-      inline: false,
-    })
     .setImage(thumbnail || null)
     .setFooter({
       text: "Twitch",
       iconURL: "https://www.twitch.tv/favicon.ico",
     })
     .setTimestamp();
+
+  if (gameName) {
+    embed.addFields({ name: isGame ? "Jeu" : "Catégorie", value: gameName, inline: false });
+  }
+  return embed;
 }

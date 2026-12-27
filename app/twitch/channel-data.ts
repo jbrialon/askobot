@@ -1,5 +1,9 @@
 import channelStore from "../channels/channel-store.ts";
 import { apiClient } from "../twitch/auth-clients.ts";
+import { retry } from "../utils/utils.ts";
+
+const LIVE_ATTEMPTS = 4;
+const LIVE_RETRY_DELAY = 10 * 1000;
 
 /**
  * Channel Data Manager
@@ -234,53 +238,29 @@ export function updateChannelData(channel: string, data: Partial<ChannelData>): 
   channelDataStore.set(channelKey, updated);
 }
 
+async function fetchLiveData(channel: string): Promise<ChannelData> {
+  await fetchChannelData(channel);
+
+  const channelData = channelDataStore.get(channel.toLowerCase());
+  if (!channelData?.isLive) {
+    throw new Error(`Stream not listed yet: ${channel}`);
+  }
+  return channelData;
+}
+
 /**
  * Set a channel as online (called from stream.online event)
- * It's returning a promise because the event alone does not provide all the data we would need
+ * The stream can take a moment to show up in the Twitch API, so it's asked a few times
  */
 export async function setStreamOnline(channel: string): Promise<ChannelData> {
-  const user = await apiClient.users.getUserByName(channel);
-  if (!user) {
-    throw new Error(`User not found: ${channel}`);
+  try {
+    return await retry(() => fetchLiveData(channel), LIVE_ATTEMPTS, LIVE_RETRY_DELAY);
+  } catch (error) {
+    // Twitch said the stream started, so it's announced anyway with what is already known
+    console.error(`[ChannelData] No stream info for "${channel}":`, error);
+    updateChannelData(channel, { isLive: true });
+    return channelDataStore.get(channel.toLowerCase())!;
   }
-
-  const channelInfo = await apiClient.channels.getChannelInfoById(user.id);
-  if (!channelInfo) {
-    throw new Error(`Channel info not found: ${channel}`);
-  }
-
-  const stream = await user.getStream();
-
-  if (!stream) {
-    throw new Error(`Stream info not found: ${channel}`);
-  }
-
-  const thumbnail = stream.getThumbnailUrl(1920, 1080);
-
-  // Fetch game thumbnail (box art)
-  let gameThumbnail = "";
-  const gameId = channelInfo.gameId;
-  if (gameId) {
-    const game = await apiClient.games.getGameById(gameId);
-    if (game) {
-      gameThumbnail = addCacheBuster(game.getBoxArtUrl(285, 380));
-    }
-  }
-
-  const updateData: Partial<ChannelData> = {
-    viewerCount: stream.viewers,
-    startedAt: stream.startDate,
-    gameThumbnail: gameThumbnail,
-    isLive: true,
-  };
-
-  if (thumbnail) {
-    updateData.thumbnail = addCacheBuster(thumbnail);
-  }
-
-  updateChannelData(channel, updateData);
-
-  return channelDataStore.get(channel.toLowerCase())!;
 }
 
 /**
@@ -318,9 +298,13 @@ export async function updateChannelInfo(
 ): Promise<void> {
   let gameThumbnail = "";
   if (data.gameId) {
-    const game = await apiClient.games.getGameById(data.gameId);
-    if (game) {
-      gameThumbnail = addCacheBuster(game.getBoxArtUrl(285, 380));
+    try {
+      const game = await apiClient.games.getGameById(data.gameId);
+      if (game) {
+        gameThumbnail = addCacheBuster(game.getBoxArtUrl(285, 380));
+      }
+    } catch (error) {
+      console.error(`[ChannelData] Could not fetch the game image for "${channel}":`, error);
     }
   }
 
