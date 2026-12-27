@@ -30,10 +30,6 @@ interface EventSubEvent {
   challenge?: string;
 }
 
-interface EventSubRequest extends Request {
-  body: EventSubEvent;
-}
-
 // https://dev.twitch.tv/docs/eventsub "Handling duplicate events"
 // Track processed messages to prevent duplicate event handling
 const processedMessageIds = new Set<string>();
@@ -42,34 +38,40 @@ const MESSAGE_ID_EXPIRY = 10 * 60 * 1000; // 10 minutes
 const REVOKE_ATTEMPTS = 3;
 const REVOKE_RETRY_DELAY = 10 * 1000;
 
-export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
+function isFromTwitch(req: Request): boolean {
+  const signature = req.headers["twitch-eventsub-message-signature"];
+  if (!Buffer.isBuffer(req.body) || typeof signature !== "string") return false;
+
+  const expectedSignature = crypto
+    .createHmac("sha256", process.env["TWITCH_EVENTSUB_SECRET"]!)
+    .update(`${req.headers["twitch-eventsub-message-id"]}${req.headers["twitch-eventsub-message-timestamp"]}`)
+    .update(req.body)
+    .digest("hex");
+
+  const expected = Buffer.from(`sha256=${expectedSignature}`);
+  const provided = Buffer.from(signature);
+  // timingSafeEqual throws when the lengths are different
+  return expected.length === provided.length && crypto.timingSafeEqual(expected, provided);
+}
+
+export async function eventSubMiddleware(req: Request, res: Response) {
   try {
     const messageId = req.headers["twitch-eventsub-message-id"] as string;
-    const messageTimestamp = req.headers["twitch-eventsub-message-timestamp"] as string;
-    const messageSignature = req.headers["twitch-eventsub-message-signature"] as string;
     const messageType = req.headers["twitch-eventsub-message-type"] as string;
 
-    // Verify the message signature if we have a webhook secret
-    if (process.env["TWITCH_EVENTSUB_SECRET"]) {
-      const expectedSignature = crypto
-        .createHmac("sha256", process.env["TWITCH_EVENTSUB_SECRET"])
-        .update(messageId + messageTimestamp + JSON.stringify(req.body))
-        .digest("hex");
-
-      const providedSignature = messageSignature?.replace("sha256=", "");
-
-      if (expectedSignature !== providedSignature) {
-        console.error("EventSub signature verification failed");
-        res.status(403).send("Forbidden");
-        return;
-      }
+    if (!isFromTwitch(req)) {
+      console.error("EventSub signature verification failed");
+      res.status(403).send("Forbidden");
+      return;
     }
+
+    const eventData = JSON.parse(req.body.toString("utf8")) as EventSubEvent;
 
     console.log(`EventSub ${messageType} received:`, {
       messageId,
       messageType,
-      subscriptionType: req.body.subscription?.type,
-      subscriptionId: req.body.subscription?.id,
+      subscriptionType: eventData.subscription?.type,
+      subscriptionId: eventData.subscription?.id,
     });
 
     // Check for duplicate messages (since Twitch can send the same event multiple times)
@@ -82,22 +84,22 @@ export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
     // Handle webhook verification challenge
     if (messageType === "webhook_callback_verification") {
       console.log("EventSub webhook verification challenge received");
-      res.status(200).send(req.body.challenge);
+      res.status(200).send(eventData.challenge);
       return;
     }
 
     // Handle subscription revocation
     if (messageType === "revocation") {
       res.status(204).send();
-      await handleRevokedSubscription(req.body.subscription);
+      await handleRevokedSubscription(eventData.subscription);
       return;
     }
 
     // Handle notification events
     if (messageType === "notification") {
       console.log("EventSub notification received:", {
-        type: req.body.subscription.type,
-        event: req.body.event,
+        type: eventData.subscription.type,
+        event: eventData.event,
       });
 
       // Mark this message as processed
@@ -109,7 +111,7 @@ export async function eventSubMiddleware(req: EventSubRequest, res: Response) {
       }, MESSAGE_ID_EXPIRY);
 
       res.status(204).send();
-      await processNotification(req.body);
+      await processNotification(eventData);
       return;
     }
 

@@ -17,7 +17,7 @@ import channelStore from "./app/channels/channel-store.ts";
 // Twitch flow
 import { initChannelData } from "./app/twitch/channel-data.ts";
 import { oAuthTokenMiddleWare } from "./app/twitch/oauth-token-middleware.ts";
-import { eventSubMiddleware } from "./app/twitch/eventsub-middleware.ts";
+import eventSubRouter from "./app/twitch/eventsub-router.ts";
 import { cleanupEventSubSubscriptions, startEventSubCheck } from "./app/twitch/eventsub-setup.ts";
 import chatBot from "./app/twitch/chat-bot.ts";
 import commandsRouter from "./app/twitch/commands-router.ts";
@@ -55,6 +55,10 @@ async function startServer() {
 
   // init express server
   const app = express();
+
+  // Route for EventSub webhooks, before express.json() because it needs the raw body
+  app.use("/eventsub", eventSubRouter);
+
   app.use(express.json());
 
   app.set("trust proxy", 1);
@@ -88,9 +92,6 @@ async function startServer() {
 
   // Route for oAuth token
   app.post("/oauth-token", oAuthTokenMiddleWare);
-
-  // Route for EventSub webhooks
-  app.post("/eventsub", eventSubMiddleware);
 
   // Serve static files from the front-end build directory
   const distPath = path.join(projectRoot, "front", "dist");

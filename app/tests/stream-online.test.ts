@@ -65,13 +65,14 @@ afterEach(() => {
 });
 
 function sendStreamOnline(messageId = `message-${messageCount++}`, login = "first") {
-  const body = {
+  const event = {
     subscription: { type: "stream.online" },
     event: { broadcaster_user_login: login, broadcaster_user_name: login, started_at: "now" },
   };
+  const body = Buffer.from(JSON.stringify(event));
   const signature = crypto
     .createHmac("sha256", process.env["TWITCH_EVENTSUB_SECRET"]!)
-    .update(`${messageId}now${JSON.stringify(body)}`)
+    .update(`${messageId}now${body}`)
     .digest("hex");
   const headers = {
     "twitch-eventsub-message-id": messageId,
