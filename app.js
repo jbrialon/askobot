@@ -33,6 +33,7 @@ import settingsRouter from "./app/settings/settings-router.ts";
 import discordBot from "./app/discord/discord-bot.ts";
 import discordRouter from "./app/discord/discord-router.ts";
 import { forgetServerEverywhere } from "./app/discord/discord-links.ts";
+import { startPresenceRotation } from "./app/discord/presence.ts";
 
 // Services
 import askobot from "./app/services/askobot.ts";
@@ -115,6 +116,7 @@ async function startServer() {
   // Wait for Discord bot to be ready, then log final success message
   discordBot.once("ready", async () => {
     await initChannelData();
+    startPresenceRotation();
     log.success({
       user: "System",
       message: "🚀 Askowbot Launch success 🚀",

@@ -12,6 +12,7 @@ import {
   REST,
   RESTJSONErrorCodes,
   Routes,
+  type ActivitiesOptions,
   type Guild,
 } from "discord.js";
 
@@ -141,6 +142,11 @@ class DiscordBot extends EventEmitter {
     } catch (error) {
       console.error(`Failed to deploy commands to ${guild.name}:`, error instanceof Error ? error.message : String(error));
     }
+  }
+
+  // The line shown under the bot's name in the member list
+  public setActivity(activity: ActivitiesOptions) {
+    this.client.user?.setPresence({ status: "online", activities: [activity] });
   }
 
   // Without the live connection nothing refreshes the cache, so the server is always fetched again

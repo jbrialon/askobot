@@ -184,6 +184,13 @@ export async function getChannelData(channel: string): Promise<ChannelData | nul
 }
 
 /**
+ * Get the channels that are streaming right now
+ */
+export function getLiveChannels(): ChannelData[] {
+  return Array.from(channelDataStore.values()).filter((channelData) => channelData.isLive);
+}
+
+/**
  * Update channel data with partial data
  */
 export function updateChannelData(channel: string, data: Partial<ChannelData>): void {
