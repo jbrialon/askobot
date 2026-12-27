@@ -1,6 +1,6 @@
 <template>
   <main class="overlay">
-    <OverlayChat :messages="messages" />
+    <OverlayChat v-if="isChatVisible" :messages="messages" />
   </main>
 </template>
 
@@ -19,6 +19,12 @@ export default defineComponent({
     return {
       messages: [] as ChatEntry[],
     };
+  },
+  computed: {
+    // Hidden unless the URL ends with ?chat=true
+    isChatVisible(): boolean {
+      return this.$route.query["chat"] === "true";
+    },
   },
   watch: {
     "$route.params.channel"(newChannel: string | string[] | undefined) {
