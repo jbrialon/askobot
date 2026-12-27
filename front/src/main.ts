@@ -7,6 +7,7 @@ import App from "./App.vue";
 import router from "./router";
 import Experience from "./Experience/Experience.js";
 import manager from "./services/manager";
+import { loadAnalytics } from "./services/analytics";
 
 const app = createApp(App);
 
@@ -14,6 +15,8 @@ app.use(createPinia());
 app.use(router);
 
 app.mount("#app");
+
+loadAnalytics();
 
 new Experience({
   targetElement: document.querySelector(".experience"),

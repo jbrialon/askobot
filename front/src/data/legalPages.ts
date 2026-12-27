@@ -71,6 +71,10 @@ export const legalPages: Record<LegalPageName, LegalPage> = {
             text: "Posé uniquement à la connexion aux réglages, pour 30 jours. Cette connexion Twitch ne demande aucune permission : elle sert juste à savoir qui tu es.",
           },
           {
+            title: "Des statistiques de visite",
+            text: "Les visites de ce site sont comptées avec Umami, hébergé par Askobot et sans cookie : pages vues, site d'origine, pays, langue, navigateur et type d'appareil. L'overlay ouvert dans OBS n'est pas compté.",
+          },
+          {
             title: "Mistral",
             text: "Le message envoyé à Askobot, le pseudo et les derniers échanges passent par Mistral pour écrire la réponse et générer sa voix.",
           },
