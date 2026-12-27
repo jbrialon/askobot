@@ -28,7 +28,6 @@ const customLine = (text: string): ActivitiesOptions => ({ name: "custom", type:
 export const buildActivities = (): ActivitiesOptions[] => {
   const activities = [
     customLine("/askobot | https://askobot.jerem.cool"),
-    { name: "Hearthstone Battlegrounds", type: ActivityType.Playing },
     customLine(`${pickRandom(SPYING_VERBS)} ${channelStore.getLogins().length} chaînes Twitch`),
     customLine(`AskOS ${ASKOS_VERSION}`),
     customLine(pickRandom(MISCHIEF_LINES)!),

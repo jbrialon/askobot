@@ -223,6 +223,8 @@
 import { defineComponent } from "vue";
 import ChatBubble from "@/components/ui/ChatBubble.vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
+import { savedVoices, type PageVoice } from "@/data/pageVoices";
+import manager from "@/services/manager";
 import { useDashboardStore, type DashboardUser } from "@/stores/dashboard";
 
 type Status = "loading" | "logged-out" | "logged-in";
@@ -298,15 +300,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   "not-registered": "Ta chaîne n'utilise pas encore Askobot.",
 };
 
-const SAVED_LINES = [
-  "Paramètres enregistrés. Ma mémoire est infaillible, contrairement à la tienne.",
-  "C'est noté ! Gravé dans mes circuits pour l'éternité. Ou jusqu'au prochain clic.",
-  "Réglages appliqués. Je suis désormais encore plus parfait, si c'est possible.",
-  "Enregistré ! Mes processeurs quantiques ont adoré cette décision. Bon, la plupart.",
-  "Modifications acceptées. J'aurais choisi pareil, évidemment.",
-];
-
-const BUBBLE_DURATION = 4000;
+const BUBBLE_DURATION = 5500;
 
 export default defineComponent({
   name: "SettingsView",
@@ -445,6 +439,7 @@ export default defineComponent({
   },
   unmounted(): void {
     window.clearTimeout(this.bubbleTimer);
+    manager.trigger("example-voice", null);
   },
   methods: {
     selectTab(tabId: TabId): void {
@@ -516,16 +511,20 @@ export default defineComponent({
       }, 2000);
     },
     showSavedLine(): void {
-      this.savedLine = this.pickSavedLine();
+      const voice = this.pickSavedVoice();
+      if (!voice) return;
+
+      this.savedLine = voice.text;
+      manager.trigger("example-voice", voice.audio);
       window.clearTimeout(this.bubbleTimer);
       this.bubbleTimer = window.setTimeout(() => {
         this.savedLine = "";
       }, BUBBLE_DURATION);
     },
-    pickSavedLine(): string {
-      const otherLines = SAVED_LINES.filter((line) => line !== this.savedLine);
-      const randomIndex = Math.floor(Math.random() * otherLines.length);
-      return otherLines[randomIndex] ?? "";
+    pickSavedVoice(): PageVoice | undefined {
+      const otherVoices = savedVoices.filter((voice) => voice.text !== this.savedLine);
+      const randomIndex = Math.floor(Math.random() * otherVoices.length);
+      return otherVoices[randomIndex];
     },
     async copyOverlayUrl(): Promise<void> {
       try {

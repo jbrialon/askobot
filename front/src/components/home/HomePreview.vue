@@ -1,7 +1,7 @@
 <template>
   <div class="preview" aria-live="polite">
     <div :key="example.question" class="preview__stack">
-      <ChatBubble class="preview__card" name="Askow" :trace="example.trace">{{ example.question }}</ChatBubble>
+      <ChatBubble class="preview__card" :name="username" :trace="example.trace">{{ example.question }}</ChatBubble>
       <ChatBubble class="preview__card preview__card--bot" name="Askobot" bot @animationend.self="$emit('answer-shown')">
         {{ example.answer }}
       </ChatBubble>
@@ -13,6 +13,7 @@
 import { defineComponent, type PropType } from "vue";
 import ChatBubble from "@/components/ui/ChatBubble.vue";
 import type { HomeExample } from "@/data/homeExamples";
+import { generateUsername } from "@/utils/randomUsername";
 
 export default defineComponent({
   name: "HomePreview",
@@ -24,6 +25,16 @@ export default defineComponent({
     },
   },
   emits: ["answer-shown"],
+  data() {
+    return {
+      username: generateUsername(),
+    };
+  },
+  watch: {
+    example(): void {
+      this.username = generateUsername();
+    },
+  },
 });
 </script>
 

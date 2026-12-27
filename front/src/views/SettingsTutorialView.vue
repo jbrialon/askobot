@@ -99,9 +99,9 @@
     </section>
 
     <aside class="talk">
-      <ChatBubble class="pop tutorial__bubble" name="Askobot" bot
-        >Une source, une récompense, six étapes. Même un humain peut y arriver.</ChatBubble
-      >
+      <ChatBubble v-if="pageEntered" class="pop tutorial__bubble" name="Askobot" bot @animationend.self="speak">
+        {{ voice.text }}
+      </ChatBubble>
     </aside>
   </main>
 </template>
@@ -110,6 +110,8 @@
 import { defineComponent } from "vue";
 import ChatBubble from "@/components/ui/ChatBubble.vue";
 import icon56 from "@/assets/askobot/askobot56.png";
+import { pageVoices } from "@/data/pageVoices";
+import manager from "@/services/manager";
 import { useDashboardStore } from "@/stores/dashboard";
 
 export default defineComponent({
@@ -122,6 +124,8 @@ export default defineComponent({
       copiedKey: "",
       rewardColor: "#E8643C",
       rewardIcon: icon56,
+      voice: pageVoices.tutorial,
+      pageEntered: false,
     };
   },
   computed: {
@@ -139,13 +143,33 @@ export default defineComponent({
     },
   },
   async mounted(): Promise<void> {
+    manager.on("page-entered", this.onPageEntered);
+
     try {
       await this.dashboard.loadUser();
     } catch (error) {
       console.error("Erreur lors de la récupération de l'utilisateur :", error);
     }
   },
+  unmounted(): void {
+    manager.off("page-entered", this.onPageEntered);
+    manager.trigger("example-voice", null);
+  },
   methods: {
+    onPageEntered(routeName: string): void {
+      if (routeName !== "settings-tutorial") {
+        return;
+      }
+      this.pageEntered = true;
+
+      // No bubble on mobile, so the voice starts right away
+      if (manager.isMobile) {
+        this.speak();
+      }
+    },
+    speak(): void {
+      manager.trigger("example-voice", this.voice.audio);
+    },
     async copy(text: string, key: string): Promise<void> {
       try {
         await navigator.clipboard.writeText(text);

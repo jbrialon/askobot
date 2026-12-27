@@ -35,6 +35,13 @@ export const chatExamples: ChatExample[] = [
     answer: "Brann Barbe-de-Bronze ? Un minion Tier 5 qui fait déclencher tes Cris de guerre deux fois ! 2/4, c'est pas ça la magie ?",
   },
   {
+    label: "c'est quoi le t5 qui double les râles d'agonie déjà?",
+    audio: "/audio/voice/examples/titus.mp3",
+    question: "!askowbot c'est quoi le t5 qui double les râles d'agonie déjà?",
+    trace: "tier : 5 · sans nom de carte",
+    answer: "C'est Titus Vaillefendre bien sûr ! Double les Râles d'agonie comme un pro !",
+  },
+  {
     label: "ça fait quoi le chrono ragnaros?",
     audio: "/audio/voice/examples/chrono-ragnaros.mp3",
     question: "!askowbot ça fait quoi le chrono ragnaros?",
