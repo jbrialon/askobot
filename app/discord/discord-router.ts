@@ -141,7 +141,7 @@ router.post(
       return;
     }
 
-    const message = `🤖 Test réussi ! C'est ici que j'annoncerai les lives de ${channel.twitchLogin}.`;
+    const message = `<:askobot:1417924303755935754> Test réussi ! C'est ici que j'annoncerai les lives de ${channel.twitchLogin}.`;
     const sent = await discordBot.say(notifications.guildId, notifications.channelId, message);
     if (!sent) {
       res.status(502).json({ error: "Discord refused the message" });

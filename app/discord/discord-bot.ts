@@ -17,7 +17,7 @@ import {
 } from "discord.js";
 
 import { commands } from "./commands/index.ts";
-import { getCommandsData } from "./utils/get-commands-data.ts";
+import { deployGuildCommands } from "./utils/deploy-guild-commands.ts";
 import type { DiscordOption, DiscordServer } from "./types.ts";
 
 const ANNOUNCE_PERMISSIONS = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
@@ -130,15 +130,11 @@ class DiscordBot extends EventEmitter {
   private async handleGuildJoin(guild: any) {
     console.log(`Joined new guild: ${guild.name} (${guild.id})`);
 
-    const commandsData = getCommandsData(guild.id);
-
     const rest = new REST().setToken(this.token);
 
     try {
-      await rest.put(Routes.applicationGuildCommands(this.clientId, guild.id), {
-        body: commandsData,
-      });
-      console.log(`Successfully deployed ${commandsData.length} commands to ${guild.name}`);
+      const { deployed, kept } = await deployGuildCommands(rest, this.clientId, guild.id);
+      console.log(`Successfully deployed ${deployed} commands to ${guild.name}, kept ${kept} from other projects`);
     } catch (error) {
       console.error(`Failed to deploy commands to ${guild.name}:`, error instanceof Error ? error.message : String(error));
     }

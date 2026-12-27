@@ -1,5 +1,5 @@
-import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
-import { getCommandsData } from "./get-commands-data.ts";
+import { Client, Events, GatewayIntentBits, REST } from "discord.js";
+import { deployGuildCommands } from "./deploy-guild-commands.ts";
 
 /**
  * Deploy Discord commands to all guilds
@@ -35,11 +35,8 @@ export async function deployCommands() {
     let deployedCount = 0;
     for (const guild of client.guilds.cache.values()) {
       try {
-        const guildCommands = getCommandsData(guild.id);
-        await rest.put(Routes.applicationGuildCommands(clientId, guild.id), {
-          body: guildCommands,
-        });
-        console.log(`Deployed ${guildCommands.length} commands to ${guild.name} (${guild.id})`);
+        const { deployed, kept } = await deployGuildCommands(rest, clientId, guild.id);
+        console.log(`Deployed ${deployed} commands to ${guild.name} (${guild.id}), kept ${kept} from other projects`);
         deployedCount++;
       } catch (error) {
         console.error(`Failed to deploy to ${guild.name}:`, error instanceof Error ? error.message : String(error));

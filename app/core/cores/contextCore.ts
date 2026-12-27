@@ -50,8 +50,12 @@ export class ContextCore {
     return "";
   }
 
-  private buildAvailableCommands(platform: "twitch" | "discord"): string {
+  private buildAvailableCommands(platform: "twitch" | "discord", battlegroundsEnabled: boolean): string {
     if (platform === "twitch") {
+      if (!battlegroundsEnabled) {
+        return `## Available Commands\n- !askobot (!askowbot) — Ask you any question`;
+      }
+
       return `## Available Commands
 - !askobot (!askowbot) — Ask you any question
 - !bgrank (!bg) — Check a player's Hearthstone Battlegrounds rank
@@ -71,7 +75,7 @@ export class ContextCore {
   /**
    * Builds custom rules based on context type
    */
-  private buildCustomRules(params: BuildContextParams, intent?: IntentClassification): string {
+  private buildCustomRules(params: BuildContextParams, battlegroundsEnabled: boolean, intent?: IntentClassification): string {
     const rules: string[] = [];
 
     if (params.type === "event") {
@@ -80,7 +84,13 @@ export class ContextCore {
       );
     }
 
-    if (intent?.needsGameData) {
+    if (params.type === "chat" && !battlegroundsEnabled) {
+      rules.push(
+        "- Hearthstone Battlegrounds is turned off on this channel. If the user asks about its cards, heroes, strategy, player ranks or patch notes, do NOT answer from memory or from the conversation history: say in character that your Battlegrounds module is turned off here. Never bring this up otherwise.",
+      );
+    }
+
+    if (battlegroundsEnabled && intent?.needsGameData) {
       rules.push(
         "- When Game Data is provided below, ONLY use the stats, effects, and details from that data. Never invent or guess stats, attack/health values, or effects that aren't in the provided data.",
       );
@@ -234,12 +244,14 @@ export class ContextCore {
     // Personality - dynamically filtered based on maxChar
     const personality = personalityCore.buildPersonality(maxChar);
 
+    const battlegroundsEnabled = !channelConfig.disabledCategories.includes("battlegrounds");
+
     // Available Commands - gated by intent classification (chat only)
-    const availableCommands = params.type === "chat" && intent?.needsCommands ? this.buildAvailableCommands(platform) : "";
+    const availableCommands = params.type === "chat" && intent?.needsCommands ? this.buildAvailableCommands(platform, battlegroundsEnabled) : "";
 
     // Game Data - gated by intent classification, branch on search strategy
     let gameData = "";
-    if (intent?.needsGameData) {
+    if (battlegroundsEnabled && intent?.needsGameData) {
       if (intent.gameTribe) {
         gameData = await this.buildTribeData(intent.gameTribe, intent.gameTier || undefined);
       } else if (intent.gameQuery) {
@@ -248,10 +260,13 @@ export class ContextCore {
     }
 
     // Leaderboard Data - gated by intent classification, players from the top 200 mentioned by name (chat only)
-    const leaderboardData = params.type === "chat" && intent?.needsLeaderboard ? await this.buildLeaderboardData(params.message || "") : "";
+    const leaderboardData =
+      battlegroundsEnabled && params.type === "chat" && intent?.needsLeaderboard
+        ? await this.buildLeaderboardData(params.message || "")
+        : "";
 
     // Patch Notes - gated by intent classification
-    const patchNotes = intent?.needsPatchNotes ? this.buildPatchNotes() : "";
+    const patchNotes = battlegroundsEnabled && intent?.needsPatchNotes ? this.buildPatchNotes() : "";
 
     // Output Format - from ResponseCore
     const outputFormat = responseCore.buildOutputFormat(maxChar, params.withVoice);
@@ -259,7 +274,7 @@ export class ContextCore {
     const contextType = this.buildContextType(params, intent);
 
     // Build custom rules based on context type and intent
-    const customRules = this.buildCustomRules(params, intent);
+    const customRules = this.buildCustomRules(params, battlegroundsEnabled, intent);
 
     return {
       username,
