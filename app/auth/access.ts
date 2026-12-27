@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import channelStore from "../channels/channel-store.ts";
+import type { Channel } from "../channels/types.ts";
 
 export function isAdmin(twitchId: string): boolean {
   return twitchId === process.env["ADMIN_TWITCH_ID"];
@@ -13,6 +14,18 @@ export function getManagedChannels(twitchId: string): string[] {
 
   const channel = channelStore.findById(twitchId);
   return channel?.status === "approved" ? [channel.twitchLogin] : [];
+}
+
+// The channel from the URL, only if the logged-in user manages it
+export function findManagedChannel(req: Request, res: Response): Channel | undefined {
+  const channel = channelStore.findByLogin(req.params["channel"]);
+  const managedLogins = getManagedChannels(req.session.twitchId!);
+
+  if (!channel || !managedLogins.includes(channel.twitchLogin)) {
+    res.status(403).json({ error: "Not your channel" });
+    return undefined;
+  }
+  return channel;
 }
 
 export function requireLogin(req: Request, res: Response, next: NextFunction): void {

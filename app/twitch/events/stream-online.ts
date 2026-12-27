@@ -57,8 +57,9 @@ export async function handleStreamOnline(event: any) {
   }
 
   // Send Discord notification with AskOS-generated message if configured for this channel
-  if (channelConfig?.discordNotifications) {
-    await sendDiscordNotification(channel, channelConfig.discordNotifications, channelData);
+  const notifications = channelConfig?.discordNotifications;
+  if (notifications?.channelId && notifications.announceLive !== false) {
+    await sendDiscordNotification(channel, notifications.guildId, notifications.channelId, notifications.roleId ?? null, channelData);
   }
 }
 
@@ -66,15 +67,17 @@ export async function handleStreamOnline(event: any) {
  * Sends a Discord notification when a stream goes live.
  *
  * @param channel - Twitch channel name (lowercase)
- * @param notificationConfig - Discord server and channel IDs for the notification
+ * @param guildId - Discord server of the notification
+ * @param channelId - Discord channel of the notification
+ * @param roleId - Discord role to mention, or null
  */
 async function sendDiscordNotification(
   channel: string,
-  notificationConfig: { guildId: string; channelId: string },
+  guildId: string,
+  channelId: string,
+  roleId: string | null,
   channelData: ChannelData,
 ) {
-  const { guildId, channelId } = notificationConfig;
-
   if (!channelData) {
     console.error(`[stream-online] Channel data not found for ${channel}`);
     return;
@@ -91,7 +94,7 @@ async function sendDiscordNotification(
 
   // Create Discord embed with stream information and send notification
   const embed = buildDiscordEmbed(channel, channelData);
-  await discordBot.say(guildId, channelId, message, [embed]);
+  await discordBot.say(guildId, channelId, message, [embed], roleId);
 }
 
 /**

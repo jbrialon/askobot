@@ -94,7 +94,7 @@
 
       <div class="tutorial__actions">
         <RouterLink :to="{ name: 'settings-position' }" class="button tutorial__position">Placer Askobot</RouterLink>
-        <RouterLink :to="{ name: 'settings' }" class="link">Retour aux réglages</RouterLink>
+        <RouterLink :to="{ name: 'settings', hash: '#twitch' }" class="link">Retour aux réglages</RouterLink>
       </div>
     </section>
 

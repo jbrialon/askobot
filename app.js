@@ -30,6 +30,8 @@ import settingsRouter from "./app/settings/settings-router.ts";
 
 // Discord
 import discordBot from "./app/discord/discord-bot.ts";
+import discordRouter from "./app/discord/discord-router.ts";
+import { forgetServerEverywhere } from "./app/discord/discord-links.ts";
 
 // Services
 import askobot from "./app/services/askobot.ts";
@@ -79,6 +81,9 @@ async function startServer() {
   // Routes for the streamer settings page
   app.use("/api/settings", sessionMiddleware, settingsRouter);
 
+  // Routes for the Discord tab of the settings page
+  app.use("/api/discord", sessionMiddleware, discordRouter);
+
   // Route for oAuth token
   app.post("/oauth-token", oAuthTokenMiddleWare);
 
@@ -115,6 +120,12 @@ async function startServer() {
       channel: "system",
     });
     scheduleCardImport();
+  });
+
+  discordBot.on("guild-left", (guildId) => {
+    forgetServerEverywhere(guildId).catch((error) => {
+      console.error("[Discord] Could not forget the server:", error);
+    });
   });
 
   // Discord never gets ready when bots are disabled, so the import starts right away

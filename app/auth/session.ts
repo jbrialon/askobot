@@ -8,6 +8,7 @@ declare module "express-session" {
     oauthState: string;
     twitchId: string;
     twitchLogin: string;
+    discordRequest: { state: string; channel: string };
   }
 }
 

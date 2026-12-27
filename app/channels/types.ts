@@ -2,7 +2,9 @@ import type { CommandCategory } from "../twitch/commands/types.ts";
 
 export interface DiscordNotifications {
   guildId: string;
-  channelId: string;
+  channelId: string | null;
+  announceLive?: boolean;
+  roleId?: string | null;
 }
 
 // Distance from the right and bottom of the screen, in % of the viewport (vw and vh)

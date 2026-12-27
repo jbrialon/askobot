@@ -1,6 +1,6 @@
 <template>
   <main>
-    <RouterLink :to="{ name: 'settings' }" class="placement__plate placement__back">
+    <RouterLink :to="{ name: 'settings', hash: '#twitch' }" class="placement__plate placement__back">
       <span class="placement__back-icon">
         <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true">
           <path d="M3 0h1v3h3v1H4v3H3V4H0V3h3z" fill="currentColor" />

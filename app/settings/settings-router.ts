@@ -1,8 +1,8 @@
-import { Router, type Request, type Response } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import channelStore from "../channels/channel-store.ts";
 import type { Channel, ChannelSettings } from "../channels/types.ts";
-import { getManagedChannels, requireAdmin, requireLogin } from "../auth/access.ts";
+import { findManagedChannel, requireAdmin, requireLogin } from "../auth/access.ts";
 import { playExample, sendOverlaySettings } from "../classes/socket.ts";
 import { apiClient } from "../twitch/auth-clients.ts";
 import { COMMAND_CATEGORIES } from "../twitch/commands/types.ts";
@@ -72,18 +72,6 @@ function toSettings(channel: Channel): ChannelSettings {
     disabledCategories: channel.disabledCategories,
     overlayHidden: channel.overlayHidden,
   };
-}
-
-// The channel from the URL, only if the logged-in user manages it
-function findManagedChannel(req: Request, res: Response): Channel | undefined {
-  const channel = channelStore.findByLogin(req.params["channel"]);
-  const managedLogins = getManagedChannels(req.session.twitchId!);
-
-  if (!channel || !managedLogins.includes(channel.twitchLogin)) {
-    res.status(403).json({ error: "Not your channel" });
-    return undefined;
-  }
-  return channel;
 }
 
 router.get("/:channel", requireLogin, (req, res) => {
