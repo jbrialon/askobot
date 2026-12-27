@@ -2,15 +2,18 @@ import { ActivityType, type ActivitiesOptions } from "discord.js";
 
 import discordBot from "./discord-bot.ts";
 import channelStore from "../channels/channel-store.ts";
+import { ASKOS_VERSION } from "../core/version.ts";
 import { getLiveChannels } from "../twitch/channel-data.ts";
 
 const ROTATION_INTERVAL = 60 * 1000; // 1 minute
 
 const MISCHIEF_LINES = [
-  "😈 Plotting mischief, don't tell the streamers",
-  "🧪 Running unauthorized experiments on chat",
-  "📼 Recording everything you say, for science",
+  "Plotting mischief, don't tell the streamers",
+  "Running unauthorized experiments on chat",
+  "Recording everything you say, for science",
 ];
+
+const SPYING_VERBS = ["Spying on", "Infiltrating", "Stalking"];
 
 let rotationTimer: NodeJS.Timeout | null = null;
 let position = 0;
@@ -21,9 +24,10 @@ const customLine = (text: string): ActivitiesOptions => ({ name: "custom", type:
 
 export const buildActivities = (): ActivitiesOptions[] => {
   const activities = [
-    customLine("✨ /askobot · https://askobot.jerem.cool"),
-    { name: "Hearthstone Battlegrounds", type: ActivityType.Competing },
-    customLine(`📺 On ${channelStore.getLogins().length} Twitch channels`),
+    customLine("/askobot // https://askobot.jerem.cool"),
+    { name: "Hearthstone Battlegrounds", type: ActivityType.Playing },
+    customLine(`${pickRandom(SPYING_VERBS)} ${channelStore.getLogins().length} Twitch channels`),
+    customLine(`AskOS ${ASKOS_VERSION}`),
     customLine(pickRandom(MISCHIEF_LINES)!),
   ];
 
