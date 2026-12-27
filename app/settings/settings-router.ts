@@ -32,6 +32,7 @@ router.get("/admin/channels", requireLogin, requireAdmin, async (_req, res) => {
       createdAt: channel.createdAt,
       status: channel.status,
       battlegrounds: !channel.disabledCategories.includes("battlegrounds"),
+      discord: channel.discordNotifications !== null || channel.discordGuilds.length > 0,
       maxChar: channel.maxChar,
       battletag: channel.battletag,
     })),

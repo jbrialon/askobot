@@ -18,6 +18,7 @@
               <span role="columnheader">Chaîne</span>
               <span role="columnheader">Ajouté le</span>
               <span role="columnheader">Battlegrounds</span>
+              <span role="columnheader">Discord</span>
               <span role="columnheader">Max</span>
               <span role="columnheader">Battletag</span>
               <span role="columnheader">Statut</span>
@@ -41,6 +42,7 @@
               </span>
               <span role="cell">{{ formatDate(channel.createdAt) }}</span>
               <span role="cell" :class="channel.battlegrounds ? '' : 'admin__off'">{{ channel.battlegrounds ? "Oui" : "Non" }}</span>
+              <span role="cell" :class="{ admin__off: !channel.discord }">{{ channel.discord ? "Oui" : "Non" }}</span>
               <span role="cell">{{ channel.maxChar }}</span>
               <span role="cell" :class="{ admin__off: !channel.battletag }">{{ channel.battletag ?? "·" }}</span>
               <span role="cell">
@@ -74,6 +76,7 @@ interface AdminChannel {
   createdAt: string;
   status: "pending" | "approved";
   battlegrounds: boolean;
+  discord: boolean;
   maxChar: number;
   battletag: string | null;
 }
@@ -165,7 +168,7 @@ export default defineComponent({
 .admin__head,
 .admin__row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 0.9fr 0.6fr 1.2fr 1fr 104px;
+  grid-template-columns: 1.6fr 1fr 1.1fr 0.7fr 0.5fr 1.2fr 1fr 80px;
   align-items: center;
   gap: 12px;
   padding: 0 8px;
@@ -283,7 +286,7 @@ export default defineComponent({
 
   .admin__head,
   .admin__row {
-    min-width: 760px;
+    min-width: 840px;
   }
 }
 </style>

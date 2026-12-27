@@ -1,5 +1,7 @@
 # Askobot 🤖
 
+> Askobot is in French for now (the bot's answers and the website). An English version may come later.
+
 ---
 
 ## Project Structure
@@ -11,7 +13,7 @@ askobot/
 ├── front/                # Vue 3 + Three.js frontend
 │   ├── src/
 │   │   ├── Experience/     # Three.js scene (robot, camera, renderer, sounds)
-│   │   ├── views/          # Home, Dashboard, Overlay, OAuth pages
+│   │   ├── views/          # Home, Settings, Overlay, OAuth pages
 │   │   └── ...
 ├── app/
 │   ├── classes/          # Core services (Socket, Voice, MemoryCache)
@@ -27,7 +29,9 @@ askobot/
 │   ├── battlegrounds/    # Battlegrounds data, fuzzy matching
 │   ├── channels/         # Channel store
 │   ├── database/         # PostgreSQL integration
-│   ├── discord/          # Discord webhook notifications
+│   ├── discord/          # Discord bot, slash commands, server connection
+│   ├── auth/             # Dashboard login with Twitch, sessions, access checks
+│   ├── settings/         # Settings API
 │   ├── utils/            # Helper utilities
 │   └── tests/            # Test suites
 ├── .env                  # API keys and secrets
@@ -99,11 +103,14 @@ npm run dev
 
 Vite proxies `/api` and `/socket.io` to the backend, so both run like in production.
 
-| Route        | Page                              |
-| ------------ | --------------------------------- |
-| `/`          | Commands homepage                 |
-| `/dashboard` | Dashboard                         |
-| `/:channel`  | Robot overlay for a channel (OBS) |
+| Route                | Page                                 |
+| -------------------- | ------------------------------------ |
+| `/`                  | Commands homepage                    |
+| `/settings`          | Streamer settings                    |
+| `/settings/position` | Position and size of the robot       |
+| `/settings/tutorial` | How to add the overlay in OBS        |
+| `/settings/admin`    | List of the channels (admin only)    |
+| `/:channel`          | Robot overlay for a channel (OBS)    |
 
 Add `#debug` to the URL to open the Tweakpane debug panel and performance stats.
 
