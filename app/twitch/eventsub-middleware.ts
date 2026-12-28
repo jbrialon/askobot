@@ -7,6 +7,8 @@ import { handleStreamOffline } from "./events/stream-offline.ts";
 import { handleChannelPointReward } from "./events/channel-point-reward.ts";
 import { handleChannelUpdate } from "./events/channel-update.ts";
 import { handleChannelRaid } from "./events/channel-raid.ts";
+import { handleChannelResub } from "./events/channel-resub.ts";
+import { handleWatchStreak } from "./events/watch-streak.ts";
 import { resolveEventChannel } from "./dev-channel.ts";
 import { setupEventSubSubscriptions } from "./eventsub-setup.ts";
 import { retry } from "../utils/utils.ts";
@@ -183,11 +185,7 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
       break;
 
     case "channel.subscription.message":
-      log.info({
-        user: "EventSub",
-        message: `Resub: ${event?.user_name} (${event?.cumulative_months} months)`,
-        channel: channel,
-      });
+      await handleChannelResub(event);
       break;
 
     case "channel.subscription.gift":
@@ -208,6 +206,12 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
 
     case "channel.raid":
       await handleChannelRaid(event);
+      break;
+
+    case "channel.chat.notification":
+      if (event?.notice_type === "watch_streak") {
+        await handleWatchStreak(event);
+      }
       break;
 
     case "stream.online":

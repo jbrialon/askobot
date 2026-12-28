@@ -63,6 +63,7 @@ export async function setupEventSubSubscriptions() {
           { type: "channel.subscription.message", version: "1" },
           { type: "channel.cheer", version: "1" },
           { type: "channel.raid", version: "1" },
+          { type: "channel.chat.notification", version: "1" },
           { type: "stream.online", version: "1" },
           { type: "stream.offline", version: "1" },
           { type: "channel.update", version: "2" },
@@ -93,6 +94,8 @@ export async function setupEventSubSubscriptions() {
               condition.moderator_user_id = broadcasterId;
             } else if (subscription.type === "channel.raid") {
               condition = { to_broadcaster_user_id: broadcasterId };
+            } else if (subscription.type === "channel.chat.notification") {
+              condition.user_id = process.env["TWITCH_BOT_ID"];
             }
 
             const result = await apiClient.eventSub.createSubscription(subscription.type, subscription.version, condition, {

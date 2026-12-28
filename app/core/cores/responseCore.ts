@@ -43,6 +43,7 @@ The response is also read out loud by a French text-to-speech voice. Write spoke
 - Each name used in message, respelled only if a French reader would say it wrong (e.g. "Kevlyn" → "Kévline")
 - No @, #, emojis, links or markdown
 - Numbers, symbols and abbreviations written as words (e.g. "8k MMR" → "huit mille MMR")
+- Words in ALL CAPS written in normal case (e.g. "INCROYABLE" → "incroyable"), except acronyms, which stay in caps (e.g. "MMR")
 - Keep the punctuation of message (! ? ...), it carries the emotion`
       : "";
 

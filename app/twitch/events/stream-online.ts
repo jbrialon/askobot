@@ -60,7 +60,7 @@ async function sendChatMessage(channel: string) {
   const response = await askOS.reactToEvent({
     channel,
     eventType: EVENT_STREAM_ONLINE,
-    eventData: `generate a system like message that the live has started and you are recording the session data, mimic recording on tape sound`,
+    eventData: `generate a system like message that the live has started and you are recording the session data, mimic the sound of a cassette recorder that starts recording, in French say "cassette" and never "tape"`,
     platform: "twitch",
   });
 

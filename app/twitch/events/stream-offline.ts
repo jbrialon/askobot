@@ -26,25 +26,20 @@ export async function handleStreamOffline(event: any) {
     channel: channel,
   });
 
-  await sendSessionRecap(channel, event.broadcaster_user_name || channel);
+  await sendEndMessage(channel, event.broadcaster_user_name || channel);
 }
 
-/**
- * Posts a sarcastic recap of the streamer's rank over the session, if it was on the leaderboard at the start
- */
-async function sendSessionRecap(channel: string, streamerName: string) {
-  const channelConfig = channelStore.findByLogin(channel);
-  if (!channelConfig?.battletag) return;
+async function sendEndMessage(channel: string, streamerName: string) {
+  const sessionRecap = await getSessionRecap(channel);
+  const eventData = sessionRecap
+    ? `${streamerName} just ended the stream. Announce that the live is over, with a short sarcastic comment about this Battlegrounds EU solo session, using these exact numbers: ${sessionRecap}`
+    : `${streamerName} just ended the stream. Generate a system like message that the live is over and the session recording is saved, mimic the sound of a cassette recorder that stops, in French say "cassette" and never "tape"`;
 
   try {
-    const sessionRank = await endSessionRank(channel, channelConfig.battletag);
-    // Same rating means no Battlegrounds game this stream, nothing to recap
-    if (!sessionRank || sessionRank.start.rating === sessionRank.end.rating) return;
-
     const response = await askOS.reactToEvent({
       channel,
       eventType: EVENT_STREAM_OFFLINE,
-      eventData: `${streamerName} just ended the stream. Battlegrounds EU solo session recap: ${describeSessionRank(sessionRank)}. Make a short sarcastic comment about this session, using these exact numbers`,
+      eventData,
       platform: "twitch",
     });
 
@@ -52,6 +47,22 @@ async function sendSessionRecap(channel: string, streamerName: string) {
       chatBot.say(channel, { message: response.message, emoji: "📼" });
     }
   } catch (error) {
+    console.error("[stream-offline] End message failed:", error);
+  }
+}
+
+async function getSessionRecap(channel: string): Promise<string | null> {
+  const channelConfig = channelStore.findByLogin(channel);
+  if (!channelConfig?.battletag) return null;
+
+  try {
+    const sessionRank = await endSessionRank(channel, channelConfig.battletag);
+    // Same rating means no Battlegrounds game this stream, nothing to recap
+    if (!sessionRank || sessionRank.start.rating === sessionRank.end.rating) return null;
+    return describeSessionRank(sessionRank);
+  } catch (error) {
+    // The end of the live is still announced without the recap
     console.error("[stream-offline] Session recap failed:", error);
+    return null;
   }
 }
