@@ -121,6 +121,13 @@ it("waits for a stream that Twitch doesn't list yet, and announces it once", asy
   assert.match(embed.image.url, /live\.jpg/);
 });
 
+it("adds a button that opens the stream", async () => {
+  await finish(sendStreamOnline().done);
+  const [button] = discordSay.mock.calls[0]!.arguments[5][0].toJSON().components;
+  assert.equal(button.label, "Regarder le live");
+  assert.equal(button.url, "https://www.twitch.tv/first");
+});
+
 it("still announces the stream when Twitch never lists it", async () => {
   streamAnswers = [null];
   await finish(sendStreamOnline().done);

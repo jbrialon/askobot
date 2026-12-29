@@ -7,6 +7,7 @@
 @import "./box.css";
 @import "./typography.css";
 @import "./button.css";
+@import "./icon-link.css";
 
 *,
 *::before,

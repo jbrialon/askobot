@@ -4,6 +4,9 @@ import askOS from "../../core/askOS.ts";
 import { getChannelData } from "../channel-data.ts";
 import chatBot from "../chat-bot.ts";
 
+const CLEAR_COUNT =
+  'say clearly that they watched this many streams in a row without missing one (in French: "streams d\'affilée"), never give the number alone';
+
 const LOYAL_TONE = "congratulate them warmly for their loyalty";
 const SARCASTIC_TONE =
   "tease them with friendly sarcasm about how much time they spend here, like asking if they have a life outside this stream";
@@ -48,7 +51,7 @@ export async function handleWatchStreak(event: any) {
     const response = await askOS.reactToEvent({
       channel,
       eventType: "a viewer shared their watch streak",
-      eventData: `@${viewer} has watched ${streakCount} streams of ${channel} in a row${messageDetails}, ${tone}`,
+      eventData: `@${viewer} has watched ${streakCount} streams of ${channel} in a row${messageDetails}, ${CLEAR_COUNT}, and ${tone}`,
     });
 
     if (response?.message) {

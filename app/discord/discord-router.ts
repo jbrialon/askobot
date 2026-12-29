@@ -4,9 +4,10 @@ import { z } from "zod";
 import { findManagedChannel, getManagedChannels, requireLogin } from "../auth/access.ts";
 import channelStore from "../channels/channel-store.ts";
 import type { Channel } from "../channels/types.ts";
-import discordBot from "./discord-bot.ts";
+import { getChannelData, type ChannelData } from "../twitch/channel-data.ts";
 import { getLink, linkServer, saveLinkSettings, unlinkServer } from "./discord-links.ts";
 import { fetchAddedGuildId, getAuthorizeUrl } from "./discord-oauth.ts";
+import { sendLiveAlert } from "./live-alert.ts";
 
 const router = Router();
 
@@ -15,6 +16,12 @@ const discordSettingsSchema = z.object({
   announceLive: z.boolean(),
   roleId: z.string().nullable(),
 });
+
+// Discord downloads the image itself, so it can't come from localhost
+function withTestPreview(channelData: ChannelData): ChannelData {
+  if (process.env["APP_ENV"] === "development") return channelData;
+  return { ...channelData, thumbnail: `${process.env["APP_URL"]}/discord-test-preview.png` };
+}
 
 type ChannelHandler = (req: Request, res: Response, channel: Channel) => Promise<void>;
 
@@ -141,8 +148,14 @@ router.post(
       return;
     }
 
-    const message = `<:askobot:1417924303755935754> Test réussi ! C'est ici que j'annoncerai les lives de ${channel.twitchLogin}.`;
-    const sent = await discordBot.say(notifications.guildId, notifications.channelId, message);
+    const channelData = await getChannelData(channel.twitchLogin);
+    if (!channelData) {
+      res.status(502).json({ error: "Twitch data not available" });
+      return;
+    }
+
+    const message = `<:askobot:1417924303755935754> Test réussi ! Voici à quoi ressembleront les annonces de live de ${channelData.displayName}.`;
+    const sent = await sendLiveAlert(notifications.guildId, notifications.channelId, message, withTestPreview(channelData));
     if (!sent) {
       res.status(502).json({ error: "Discord refused the message" });
       return;

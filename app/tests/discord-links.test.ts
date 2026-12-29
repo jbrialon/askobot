@@ -12,6 +12,7 @@ process.env["DISCORD_TOKEN"] ??= "token";
 const { default: channelStore } = await import("../channels/channel-store.ts");
 const { default: discordBot } = await import("../discord/discord-bot.ts");
 const { default: discordRouter } = await import("../discord/discord-router.ts");
+const { getChannelData, updateChannelData } = await import("../twitch/channel-data.ts");
 const { forgetServerEverywhere, linkServer, unlinkServer } = await import("../discord/discord-links.ts");
 
 const SERVER = "100";
@@ -180,5 +181,24 @@ describe("Discord routes", () => {
     assert.equal((await save("second", "201")).status, 403);
     assert.equal((await save("first", "201")).status, 200);
     assert.equal(findChannel("1").discordNotifications?.channelId, "201");
+  });
+
+  it("sends the live alert as a test, without notifying the role", async (context) => {
+    updateChannelData("first", { title: "My stream" });
+    findChannel("1").discordNotifications = { guildId: SERVER, channelId: "201", roleId: "301" };
+    const { APP_ENV, APP_URL } = process.env;
+    context.after(() => Object.assign(process.env, { APP_ENV, APP_URL }));
+    Object.assign(process.env, { APP_ENV: "production", APP_URL: "https://askobot.test" });
+    const say = context.mock.method(discordBot, "say", async (..._args: any[]) => true);
+
+    const response = await fetch(`${baseUrl}/first/test`, { method: "POST" });
+    assert.equal(response.status, 200);
+
+    const [guildId, channelId, , embeds, roleId, components] = say.mock.calls[0]!.arguments;
+    assert.deepEqual([guildId, channelId, roleId], [SERVER, "201", null]);
+    assert.equal(embeds[0].toJSON().title, "My stream");
+    assert.equal(embeds[0].toJSON().image.url, "https://askobot.test/discord-test-preview.png");
+    assert.equal((await getChannelData("first"))?.thumbnail, undefined);
+    assert.equal(components[0].toJSON().components[0].url, "https://www.twitch.tv/first");
   });
 });

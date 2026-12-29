@@ -1,5 +1,7 @@
 import { EventEmitter } from "events";
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
   ChannelType,
   Client,
   Collection,
@@ -196,6 +198,7 @@ class DiscordBot extends EventEmitter {
     message: string,
     embeds: EmbedBuilder[] = [],
     roleId: string | null = null,
+    components: ActionRowBuilder<ButtonBuilder>[] = [],
   ): Promise<boolean> {
     try {
       const guild = await this.fetchGuild(guildId);
@@ -212,6 +215,7 @@ class DiscordBot extends EventEmitter {
       await channel.send({
         content: `${mention}${message}`,
         embeds,
+        components,
         allowedMentions: isEveryone ? { parse: ["everyone"] } : { roles: roleId ? [roleId] : [] },
       });
       return true;

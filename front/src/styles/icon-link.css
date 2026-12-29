@@ -1,0 +1,34 @@
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-color);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--orange-color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.icon-link:focus-visible {
+  outline: 2px solid var(--orange-color);
+  outline-offset: 4px;
+}
+
+.icon-link__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--orange-color);
+  transition: var(--hover-fade);
+}
+
+.icon-link:hover .icon-link__icon {
+  background: var(--ink-color);
+  color: var(--orange-color);
+}

@@ -3,8 +3,7 @@ import { log } from "../../log.ts";
 import askOS from "../../core/askOS.ts";
 import chatBot from "../chat-bot.ts";
 import { setStreamOnline, type ChannelData } from "../channel-data.ts";
-import discordBot from "../../discord/discord-bot.ts";
-import { EmbedBuilder } from "discord.js";
+import { sendLiveAlert } from "../../discord/live-alert.ts";
 import channelStore from "../../channels/channel-store.ts";
 import { saveStartRank } from "../../battlegrounds/session-rank.ts";
 
@@ -105,10 +104,7 @@ async function sendDiscordNotification(
   }
 
   const message = await writeAnnouncement(channel, channelData);
-
-  // Create Discord embed with stream information and send notification
-  const embed = buildDiscordEmbed(channel, channelData);
-  const sent = await discordBot.say(guildId, channelId, message, [embed], roleId);
+  const sent = await sendLiveAlert(guildId, channelId, message, channelData, roleId);
   if (!sent) {
     log.error({ user: "EventSub", message: "Live announcement not sent on Discord", channel });
   }
@@ -127,33 +123,4 @@ function buildEventData(channelData: ChannelData): string {
   return isGame
     ? `${displayName} has started the twitch live on the ${contentType} ${gameName}, give us a lot of details including spoils about the played game and encourage us to go see the live`
     : `${displayName} has started the twitch live and is doing ${gameName}, give us details about this streaming content`;
-}
-
-/**
- * build Discord Embed
- */
-
-function buildDiscordEmbed(channel: string, channelData: ChannelData): EmbedBuilder {
-  const { displayName, profilePictureUrl, title, gameName, gameThumbnail, thumbnail, isGame } = channelData;
-  const twitchUrl = `https://www.twitch.tv/${channel}`;
-
-  const embed = new EmbedBuilder()
-    .setAuthor(
-      profilePictureUrl ? { name: displayName, iconURL: profilePictureUrl, url: twitchUrl } : { name: displayName, url: twitchUrl },
-    )
-    .setTitle(title || displayName)
-    .setURL(twitchUrl)
-    .setColor("#9146FF")
-    .setThumbnail(gameThumbnail || null)
-    .setImage(thumbnail || null)
-    .setFooter({
-      text: "Twitch",
-      iconURL: "https://www.twitch.tv/favicon.ico",
-    })
-    .setTimestamp();
-
-  if (gameName) {
-    embed.addFields({ name: isGame ? "Jeu" : "Catégorie", value: gameName, inline: false });
-  }
-  return embed;
 }

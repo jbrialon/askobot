@@ -4,8 +4,8 @@
       <p class="home__intro">
         <strong>Askobot</strong> est un bot Twitch et Discord qui discute avec ton chat et connaît les cartes Battlegrounds. Il sait aussi
         <strong>accueillir tes raids</strong> et peut s'ajouter à ton stream comme un
-        <button type="button" class="home__clip" aria-haspopup="dialog" @click="openClip">
-          <span class="home__clip-icon"><PlayIcon :size="10" /></span>Overlay OBS
+        <button type="button" class="icon-link home__clip" aria-haspopup="dialog" @click="openClip">
+          <span class="icon-link__icon home__clip-icon"><PlayIcon :size="10" /></span>Overlay OBS
         </button>
         qui parle quand tes viewers utilisent leurs points de chaîne.
       </p>
@@ -250,35 +250,16 @@ export default defineComponent({
 }
 
 .home__clip {
-  display: inline-flex;
-  align-items: center;
   gap: 5px;
-  border: 0;
-  background: none;
-  color: var(--ink-color);
-  font-weight: 700;
   line-height: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--orange-color);
-  text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
 .home__clip-icon {
   position: relative;
   top: 1px;
-  display: inline-grid;
-  place-items: center;
   width: 17px;
   height: 17px;
-  border-radius: 2px;
-  background: var(--orange-color);
-  transition: var(--hover-fade);
-}
-
-.home__clip:hover .home__clip-icon {
-  background: var(--ink-color);
-  color: var(--orange-color);
 }
 
 .home__status--loading {

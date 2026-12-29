@@ -36,7 +36,7 @@ export const buildActivities = (): ActivitiesOptions[] => {
   const liveChannel = pickRandom(getLiveChannels().filter((channelData) => channelStore.findByLogin(channelData.channel)));
   if (liveChannel) {
     activities.push({
-      name: `${liveChannel.displayName} sur Twitch`,
+      name: `Regarde ${liveChannel.displayName} sur Twitch`,
       type: ActivityType.Streaming,
       url: `https://www.twitch.tv/${liveChannel.channel}`,
     });

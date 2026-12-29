@@ -1,12 +1,16 @@
 import * as THREE from "three/webgpu";
 import Experience from "../Experience";
 
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
 export default class Environment {
-  constructor() {
+  constructor(askobot) {
+    this.askobot = askobot;
     this.experience = new Experience();
     this.scene = this.experience.scene;
     this.resources = this.experience.resources;
     this.debug = this.experience.debug;
+    this.camera = this.experience.camera;
 
     this.options = {
       ambientLightColor: 0xffffff,
@@ -16,6 +20,7 @@ export default class Environment {
       useEnvMap: true,
       showEnvMap: false,
       envMapRotation: 0,
+      sunPosition: new THREE.Vector3(5, 5, 5),
     };
 
     // Setup
@@ -24,6 +29,9 @@ export default class Environment {
     this.setEnvMap();
     this.setAmbientLight();
     this.setSunLight();
+
+    this.defaultViewAngle = this.getViewAngle(this.askobot.options.defaultPosition);
+    this.update();
 
     // Debug
     // this.setDebug();
@@ -35,9 +43,6 @@ export default class Environment {
     this.scene.background = this.options.showEnvMap ? this.envMap : null;
     this.scene.environment = this.options.useEnvMap ? this.envMap : null;
 
-    this.scene.backgroundRotation.y = this.options.envMapRotation;
-    this.scene.environmentRotation.y = this.options.envMapRotation;
-
     this.scene.environmentIntensity = this.options.environmentIntensity;
   }
   setAmbientLight() {
@@ -47,8 +52,12 @@ export default class Environment {
 
   setSunLight() {
     this.sunLight = new THREE.DirectionalLight(this.options.sunLightColor, 1);
-    this.sunLight.position.set(5, 5, 5);
     this.scene.add(this.sunLight);
+  }
+
+  getViewAngle(position) {
+    const cameraPosition = this.camera.instance.position;
+    return Math.atan2(cameraPosition.x - position.x, cameraPosition.z - position.z);
   }
 
   setDebug() {
@@ -100,15 +109,10 @@ export default class Environment {
         this.scene.background = this.options.showEnvMap ? this.envMap : null;
       });
 
-      this.debugFolder
-        .addBinding(this.options, "envMapRotation", {
-          min: -Math.PI,
-          max: Math.PI,
-        })
-        .on("change", () => {
-          this.scene.backgroundRotation.y = this.options.envMapRotation;
-          this.scene.environmentRotation.y = this.options.envMapRotation;
-        });
+      this.debugFolder.addBinding(this.options, "envMapRotation", {
+        min: -Math.PI,
+        max: Math.PI,
+      });
 
       this.debugFolder.addBinding(this.scene, "environmentIntensity", {
         min: 0,
@@ -132,5 +136,15 @@ export default class Environment {
         this.scene.add(this.helper);
       }
     }
+  }
+
+  // Turns the lights with the robot, so it's lit the same way anywhere on screen
+  update() {
+    const lightAngle = this.getViewAngle(this.askobot.group.position) - this.defaultViewAngle;
+    const envMapAngle = this.options.envMapRotation + lightAngle;
+
+    this.scene.backgroundRotation.y = envMapAngle;
+    this.scene.environmentRotation.y = envMapAngle;
+    this.sunLight.position.copy(this.options.sunPosition).applyAxisAngle(UP_AXIS, lightAngle);
   }
 }

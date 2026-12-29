@@ -13,7 +13,7 @@ export default class World {
     this.resources.on("ready", async () => {
       // Setup
       this.askobot = new Askobot();
-      this.environment = new Environment();
+      this.environment = new Environment(this.askobot);
       this.grid = new Grid();
 
       // We wait till the shaders are ready so the entrance starts on smooth frames
@@ -37,6 +37,7 @@ export default class World {
 
   update() {
     if (this.askobot) this.askobot.update();
+    if (this.environment) this.environment.update();
     if (this.grid) this.grid.update();
   }
 }
