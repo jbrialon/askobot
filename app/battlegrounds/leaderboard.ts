@@ -6,6 +6,8 @@ import type { LeaderboardPage, LeaderboardPlayer, LeaderboardType } from "./type
 const VALID_REGIONS = ["EU", "US", "AP"];
 const PLAYERS_PER_PAGE = 25;
 const TOP_PAGES = 8;
+const PAGES_PER_BATCH = 60;
+const FULL_LEADERBOARD_DURATION = 5 * 60 * 1000;
 const CURRENT_BG_SEASON = 20;
 const cache = new MemoryCache();
 
@@ -20,6 +22,13 @@ interface NamedPlayer {
   name: string;
   player: LeaderboardPlayer;
 }
+
+interface FullLeaderboard {
+  requestedAt: number;
+  players: Promise<LeaderboardPlayer[]>;
+}
+
+const fullLeaderboards = new Map<string, FullLeaderboard>();
 
 let topPlayersByName = new Map<string, LeaderboardPlayer>();
 let topPlayersFuse = new Fuse<NamedPlayer>([], { keys: ["name"], threshold: FUZZY_THRESHOLD });
@@ -50,12 +59,79 @@ const findPlayerByAccountId = (players: LeaderboardPlayer[], accountId: string):
   return players.find((player) => player.accountid.toLowerCase() === accountId.toLowerCase()) ?? null;
 };
 
+const findPlayerByRank = async (region: string, leaderboardType: LeaderboardType, rank: number): Promise<LeaderboardPlayer | null> => {
+  if (rank < 1) return null;
+
+  const pageData = await fetchPage(buildPageUrl(region, leaderboardType, Math.ceil(rank / PLAYERS_PER_PAGE)));
+  const playerIndex = (rank - 1) % PLAYERS_PER_PAGE; // Ranks start at 1, arrays at 0
+  return pageData.leaderboard?.rows?.[playerIndex] ?? null;
+};
+
+const fetchPages = async (
+  region: string,
+  leaderboardType: LeaderboardType,
+  firstPage: number,
+  lastPage: number,
+): Promise<LeaderboardPage[]> => {
+  const pageRequests: Promise<LeaderboardPage>[] = [];
+  for (let page = firstPage; page <= lastPage; page++) {
+    pageRequests.push(fetchPage(buildPageUrl(region, leaderboardType, page)));
+  }
+  return Promise.all(pageRequests);
+};
+
+const getPlayers = (pages: LeaderboardPage[]): LeaderboardPlayer[] => pages.flatMap((pageData) => pageData.leaderboard?.rows ?? []);
+
+const loadFullLeaderboard = async (region: string, leaderboardType: LeaderboardType): Promise<LeaderboardPlayer[]> => {
+  const firstPageData = await fetchPage(buildPageUrl(region, leaderboardType, 1));
+  const totalPages = firstPageData.leaderboard?.pagination?.totalPages ?? 1;
+
+  let players = getPlayers([firstPageData]);
+  for (let firstPage = 2; firstPage <= totalPages; firstPage += PAGES_PER_BATCH) {
+    const lastPage = Math.min(firstPage + PAGES_PER_BATCH - 1, totalPages);
+    const pages = await fetchPages(region, leaderboardType, firstPage, lastPage);
+    players = players.concat(getPlayers(pages));
+  }
+  return players;
+};
+
+// The promise is kept, so searches made during the load wait for the same one
+const getFullLeaderboard = (region: string, leaderboardType: LeaderboardType): Promise<LeaderboardPlayer[]> => {
+  const key = `${region}-${leaderboardType}`;
+  const savedLeaderboard = fullLeaderboards.get(key);
+  if (savedLeaderboard && Date.now() - savedLeaderboard.requestedAt < FULL_LEADERBOARD_DURATION) {
+    return savedLeaderboard.players;
+  }
+
+  const players = loadFullLeaderboard(region, leaderboardType).catch((error) => {
+    // Forgotten on failure, so the next search tries again
+    fullLeaderboards.delete(key);
+    throw error;
+  });
+  fullLeaderboards.set(key, { requestedAt: Date.now(), players });
+  return players;
+};
+
+// The top 200 is always fresh, the rest comes from the shared list
+const searchPlayerByName = async (
+  region: string,
+  leaderboardType: LeaderboardType,
+  accountId: string,
+): Promise<LeaderboardPlayer | null> => {
+  const topPages = await fetchPages(region, leaderboardType, 1, TOP_PAGES);
+  const topPlayer = findPlayerByAccountId(getPlayers(topPages), accountId);
+  if (topPlayer) return topPlayer;
+
+  return findPlayerByAccountId(await getFullLeaderboard(region, leaderboardType), accountId);
+};
+
 /**
  * Fetches leaderboard data for a specific player by rank number or account ID
  * @param args - [playerRankOrAccountId, region]
  * @param leaderboardType - Solo or duo leaderboard
  * @description
  * - First parameter can be a rank number (1-based) or an account ID
+ * - After the top 200, an account ID is searched in the full leaderboard, kept for 5 minutes
  * - Second parameter is the region (EU, US, AP). Defaults to EU if not provided
  * - Results are cached for 30 seconds
  */
@@ -65,6 +141,7 @@ export const fetchLeaderboardData = async (
 ): Promise<LeaderboardPlayer | null> => {
   const playerQuery = args[0] ?? "";
   const regionParam = args[1];
+  if (!playerQuery) return null;
 
   const cacheKey = [playerQuery, regionParam, leaderboardType];
   const cachedPlayer = cache.get(cacheKey) as LeaderboardPlayer | undefined;
@@ -77,68 +154,12 @@ export const fetchLeaderboardData = async (
   const upperRegion = regionParam?.toUpperCase() === "NA" ? "US" : (regionParam?.toUpperCase() ?? "");
   const region = VALID_REGIONS.includes(upperRegion) ? upperRegion : "EU";
 
-  const playerRankNumber = Number(playerQuery);
-
-  if (!isNaN(playerRankNumber)) {
-    try {
-      const playerIndex = playerRankNumber - 1; // Ranks start at 1, arrays at 0
-      const playerPage = Math.ceil(playerRankNumber / PLAYERS_PER_PAGE);
-
-      const pageData = await fetchPage(buildPageUrl(region, leaderboardType, playerPage));
-      const player = pageData.leaderboard?.rows?.[playerIndex % PLAYERS_PER_PAGE] ?? null;
-
-      if (player) {
-        cache.set(cacheKey, player);
-        return player;
-      }
-    } catch (error) {
-      console.error("Error finding player by rank number:", error);
-      return null;
-    }
-  }
-
-  // Search the top 200 players page by page first, most lookups stop here
   try {
-    let pageIndex = 1;
-    let pagesRemaining = true;
-    while (pageIndex <= TOP_PAGES && pagesRemaining) {
-      const pageData = await fetchPage(buildPageUrl(region, leaderboardType, pageIndex));
+    const isRank = /^\d+$/.test(playerQuery);
+    const player = isRank
+      ? await findPlayerByRank(region, leaderboardType, Number(playerQuery))
+      : await searchPlayerByName(region, leaderboardType, playerQuery);
 
-      const player = findPlayerByAccountId(pageData.leaderboard?.rows ?? [], playerQuery);
-      if (player) {
-        cache.set(cacheKey, player);
-        return player;
-      }
-
-      const totalPages = pageData.leaderboard?.pagination?.totalPages ?? 1;
-      if (totalPages <= pageIndex) {
-        pagesRemaining = false;
-      }
-      pageIndex++;
-    }
-  } catch (error) {
-    console.error("Error finding player by account ID:", error);
-  }
-
-  // Slow fallback: fetch every page at once and search the whole leaderboard
-  console.log("Fallback method, fetching all pages");
-
-  try {
-    const firstPageData = await fetchPage(buildPageUrl(region, leaderboardType, 1));
-    const totalPages = firstPageData.leaderboard?.pagination?.totalPages ?? 1;
-
-    const pagePromises: Promise<LeaderboardPage>[] = [];
-    for (let page = 2; page <= totalPages; page++) {
-      pagePromises.push(fetchPage(buildPageUrl(region, leaderboardType, page)));
-    }
-    const otherPages = await Promise.all(pagePromises);
-
-    let allPlayers: LeaderboardPlayer[] = firstPageData.leaderboard?.rows ?? [];
-    for (const pageData of otherPages) {
-      allPlayers = allPlayers.concat(pageData.leaderboard?.rows ?? []);
-    }
-
-    const player = isNaN(playerRankNumber) ? findPlayerByAccountId(allPlayers, playerQuery) : (allPlayers[playerRankNumber - 1] ?? null);
     if (player) {
       cache.set(cacheKey, player);
     }

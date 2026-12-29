@@ -48,6 +48,10 @@ export const bgRankCommand: CommandHandler = {
       const searchArguments = parseArguments(params ?? [], channelConfig?.battletag ?? "");
       const playerQuery = searchArguments[0] ?? "";
 
+      if (!playerQuery) {
+        return { message: `Il me faut un joueur ou un rang : !${typedCommand} <battletag ou rang>` };
+      }
+
       const player = await fetchLeaderboardData(
         searchArguments,
         isDuo ? LEADERBOARD_TYPES.BATTLEGROUNDS_DUO : LEADERBOARD_TYPES.BATTLEGROUNDS,
