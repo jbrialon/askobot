@@ -8,6 +8,8 @@ import { handleChannelPointReward } from "./events/channel-point-reward.ts";
 import { handleChannelUpdate } from "./events/channel-update.ts";
 import { handleChannelRaid } from "./events/channel-raid.ts";
 import { handleChannelResub } from "./events/channel-resub.ts";
+import { handleGiftSubs } from "./events/gift-subs.ts";
+import { handleModiversary } from "./events/modiversary.ts";
 import { handleWatchStreak } from "./events/watch-streak.ts";
 import { resolveEventChannel } from "./dev-channel.ts";
 import { setupEventSubSubscriptions } from "./eventsub-setup.ts";
@@ -189,11 +191,7 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
       break;
 
     case "channel.subscription.gift":
-      log.info({
-        user: "EventSub",
-        message: `Gift subscription: ${event?.user_name} gifted ${event?.total}`,
-        channel: channel,
-      });
+      await handleGiftSubs(event);
       break;
 
     case "channel.cheer":
@@ -211,6 +209,8 @@ async function handleEventSubNotification(eventData: EventSubEvent) {
     case "channel.chat.notification":
       if (event?.notice_type === "watch_streak") {
         await handleWatchStreak(event);
+      } else if (event?.notice_type === "modiversary") {
+        await handleModiversary(event);
       }
       break;
 
