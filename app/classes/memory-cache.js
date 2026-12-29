@@ -16,7 +16,7 @@ export class MemoryCache {
     // evict cache key after CACHE_DURATION
     setTimeout(() => {
       this.cache.delete(cacheKey);
-    }, CACHE_DURATION);
+    }, CACHE_DURATION).unref();
   }
 
   get(key) {

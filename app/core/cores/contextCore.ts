@@ -114,7 +114,7 @@ export class ContextCore {
     }
 
     const intentLine = intent ? `\n- Message intent: ${intent.intent}` : "";
-    return `- User: ${params.user}\n- Message: ${params.message}${intentLine}`;
+    return `- User: ${params.user}${intentLine}`;
   }
 
   /**

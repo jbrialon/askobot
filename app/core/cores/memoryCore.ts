@@ -24,7 +24,7 @@ interface MemoryStorage {
 }
 
 class MemoryCore {
-  private memoryCapacity: number = 25;
+  private memoryCapacity: number = 24;
   private memoryDuration: number = 60; // in minutes
   private storage: MemoryStorage = {};
 

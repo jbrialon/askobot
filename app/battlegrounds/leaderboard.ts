@@ -8,7 +8,6 @@ const PLAYERS_PER_PAGE = 25;
 const TOP_PAGES = 8;
 const PAGES_PER_BATCH = 60;
 const FULL_LEADERBOARD_DURATION = 5 * 60 * 1000;
-const CURRENT_BG_SEASON = 20;
 const cache = new MemoryCache();
 
 const TOP_PLAYERS_REFRESH = 5 * 60 * 1000;
@@ -35,7 +34,7 @@ let topPlayersFuse = new Fuse<NamedPlayer>([], { keys: ["name"], threshold: FUZZ
 let topPlayersFetchedAt = 0;
 
 const buildPageUrl = (region: string, leaderboardType: LeaderboardType, page: number): string => {
-  return `https://hearthstone.blizzard.com/en-us/api/community/leaderboardsData?region=${region}&leaderboardId=${leaderboardType}&seasonId=${CURRENT_BG_SEASON}&page=${page}`;
+  return `https://hearthstone.blizzard.com/en-us/api/community/leaderboardsData?region=${region}&leaderboardId=${leaderboardType}&page=${page}`;
 };
 
 /**

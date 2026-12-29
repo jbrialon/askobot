@@ -32,7 +32,7 @@ import { ASKOS_VERSION } from "../version.ts";
  * - ${outputFormat}: JSON output format instructions from ResponseCore
  * - ${time}: Current timestamp
  * - ${platform}: Platform identifier (twitch/discord)
- * - ${contextType}: Chat or event context Markdown (contains user/message OR eventType/eventData)
+ * - ${contextType}: Chat or event context Markdown (contains user/intent OR eventType/eventData)
  * - ${maxChar}: Maximum character limit for responses
  */
 
