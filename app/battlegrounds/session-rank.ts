@@ -54,11 +54,13 @@ export const describeSessionRank = (sessionRank: SessionRank): string => {
   const ratingChange = end.rating - start.rating;
   const signedRatingChange = ratingChange > 0 ? `+${ratingChange}` : `${ratingChange}`;
 
-  // A smaller rank number is better, so start - end is positive when climbing
+  // The rank goes down when climbing
   const placesChange = start.rank - end.rank;
-  let placesText = "same rank";
-  if (placesChange > 0) placesText = `climbed ${placesChange} places`;
-  if (placesChange < 0) placesText = `lost ${Math.abs(placesChange)} places`;
+  if (placesChange === 0) {
+    return `went from ${start.rating} to ${end.rating} MMR (${signedRatingChange} MMR), still ${getFrenchOrdinal(end.rank)}`;
+  }
+
+  const placesText = placesChange > 0 ? `climbed ${placesChange} places` : `lost ${Math.abs(placesChange)} places`;
 
   return `started ${getFrenchOrdinal(start.rank)} at ${start.rating} MMR, ended ${getFrenchOrdinal(end.rank)} at ${end.rating} MMR (${signedRatingChange} MMR, ${placesText})`;
 };

@@ -32,7 +32,7 @@ export async function handleStreamOffline(event: any) {
 async function sendEndMessage(channel: string, streamerName: string) {
   const sessionRecap = await getSessionRecap(channel);
   const eventData = sessionRecap
-    ? `${streamerName} just ended the stream. Announce that the live is over, with a short sarcastic comment about this Battlegrounds EU solo session, using these exact numbers: ${sessionRecap}`
+    ? `${streamerName} just ended the stream. First announce that the live is over, then add a short sarcastic comment to ${streamerName} about their Battlegrounds EU solo session. ${streamerName} played these games, not you: never talk about yourself, your capabilities or an AI. Use these exact numbers: ${sessionRecap}`
     : `${streamerName} just ended the stream. Generate a system like message that the live is over and the session recording is saved, mimic the sound of a cassette recorder that stops, in French say "cassette" and never "tape"`;
 
   try {
