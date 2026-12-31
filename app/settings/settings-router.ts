@@ -3,6 +3,7 @@ import { z } from "zod";
 import { approveChannel, removeChannel, suspendChannel } from "../channels/channel-lifecycle.ts";
 import channelStore from "../channels/channel-store.ts";
 import type { Channel, ChannelSettings } from "../channels/types.ts";
+import patchRouter from "../battlegrounds/patch-router.ts";
 import { findManagedChannel, requireAdmin, requireLogin } from "../auth/access.ts";
 import { playExample, sendOverlaySettings } from "../classes/socket.ts";
 import { apiClient } from "../twitch/auth-clients.ts";
@@ -82,6 +83,8 @@ router.delete("/admin/channels/:twitchId", requireLogin, requireAdmin, async (re
   }
 });
 
+router.use("/admin/patch", requireLogin, requireAdmin, patchRouter);
+
 const settingsSchema = z.object({
   maxChar: z.number().int().min(50).max(500),
   battletag: z
@@ -118,11 +121,12 @@ function toSettings(channel: Channel): ChannelSettings {
   };
 }
 
-router.get("/:channel", requireLogin, (req, res) => {
+router.get("/:channel", requireLogin, async (req, res) => {
   const channel = findManagedChannel(req, res);
   if (!channel) return;
 
-  res.json(toSettings(channel));
+  const avatars = await fetchAvatars([channel.twitchId]);
+  res.json(Object.assign(toSettings(channel), { avatarUrl: avatars.get(channel.twitchId) ?? null }));
 });
 
 router.put("/:channel", requireLogin, async (req, res) => {

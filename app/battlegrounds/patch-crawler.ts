@@ -68,6 +68,12 @@ interface BlogArticle {
   slug: string;
 }
 
+interface PatchNotes {
+  title: string;
+  urlFr: string;
+  urlEn: string;
+}
+
 async function fetchArticleList(locale: string): Promise<BlogArticle[]> {
   const response = await fetch(`${BLIZZARD_SITE}/${locale}/api/blog/articleList/?page=1&pageSize=20`);
   if (!response.ok) throw new Error(`Blizzard article list answered ${response.status} for ${locale}`);
@@ -81,7 +87,7 @@ async function fetchArticleList(locale: string): Promise<BlogArticle[]> {
  * - The article id is the same in every language, so it also gives the French article
  * - Returns null when Blizzard hasn't published the notes yet
  */
-export async function findPatchNotesUrls(version: string): Promise<{ urlFr: string; urlEn: string } | null> {
+export async function findPatchNotesUrls(version: string): Promise<PatchNotes | null> {
   const [englishArticles, frenchArticles] = await Promise.all([fetchArticleList("en-us"), fetchArticleList("fr-fr")]);
 
   // The version must stand alone, so "37.2" doesn't match "37.2.2 Patch Notes"
@@ -95,6 +101,7 @@ export async function findPatchNotesUrls(version: string): Promise<{ urlFr: stri
   if (!frenchArticle) return null;
 
   return {
+    title: englishArticle.title,
     urlFr: `${BLIZZARD_SITE}/fr-fr/news/${frenchArticle.id}/${frenchArticle.slug}`,
     urlEn: `${BLIZZARD_SITE}/en-us/news/${englishArticle.id}/${englishArticle.slug}`,
   };

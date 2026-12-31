@@ -3,11 +3,14 @@ import { join } from "path";
 
 const PATCH_FILE = join(process.cwd(), "db/patch.json");
 
+export type PatchSource = "auto" | "manual";
+
 export interface PatchData {
   urlFr: string;
   urlEn: string;
   version?: string | undefined; // Patch the summary was made for, undefined when set by hand
   content?: string | undefined;
+  source?: PatchSource | undefined;
   updatedAt: string;
 }
 
@@ -52,8 +55,8 @@ export function setPatchContent(content: string): PatchData {
 /**
  * Saves a full patch summary at once, so the version is only stored when the content is ready
  */
-export function setPatch(urlFr: string, urlEn: string, version: string, content: string): PatchData {
-  return save({ urlFr, urlEn, version, content, updatedAt: new Date().toISOString() });
+export function setPatch(urlFr: string, urlEn: string, version: string, content: string, source: PatchSource): PatchData {
+  return save({ urlFr, urlEn, version, content, source, updatedAt: new Date().toISOString() });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

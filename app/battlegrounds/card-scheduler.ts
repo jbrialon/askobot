@@ -48,7 +48,7 @@ const updatePatchSummary = async (version: string | undefined): Promise<PatchSum
     }
 
     const content = await crawlAndSummarize(urls.urlFr, urls.urlEn);
-    setPatch(urls.urlFr, urls.urlEn, version, content);
+    setPatch(urls.urlFr, urls.urlEn, version, content, "auto");
     console.log(`[CardScheduler] Patch summary updated for ${version} (${urls.urlFr})`);
     return "updated";
   } catch (error) {

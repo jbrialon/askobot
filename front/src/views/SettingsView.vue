@@ -19,31 +19,21 @@
 
         <form v-else-if="user" @submit.prevent="save" @invalid.capture="selectTab('askobot')">
           <header class="settings__header">
-            <p class="label">Tableau de bord // {{ channel }}</p>
+            <p class="label">Tableau de bord</p>
             <h1 class="title settings__title">Réglages d'Askobot</h1>
-            <RouterLink v-if="user.isAdmin" :to="{ name: 'settings-admin' }" class="settings__admin">
-              <span class="settings__admin-square"></span>
-              Admin
-            </RouterLink>
+            <div class="settings__account">
+              <RouterLink v-if="user.isAdmin" :to="{ name: 'settings-admin' }" class="settings__admin">
+                <span class="settings__admin-square"></span>
+                Admin
+              </RouterLink>
+              <span class="settings__channel">
+                <img v-if="avatarUrl" :src="avatarUrl" alt="" width="20" height="20" />
+                {{ channel }}
+              </span>
+            </div>
           </header>
 
-          <div class="settings__tabs" role="tablist" aria-label="Réglages" @keydown="onTabKeydown">
-            <button
-              v-for="tab in tabs"
-              :id="`tab-${tab.id}`"
-              :key="tab.id"
-              type="button"
-              role="tab"
-              class="settings__tab"
-              :class="{ 'settings__tab--active': tab.id === activeTab }"
-              :aria-selected="tab.id === activeTab"
-              :aria-controls="`panel-${tab.id}`"
-              :tabindex="tab.id === activeTab ? 0 : -1"
-              @click="selectTab(tab.id)"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
+          <TabBar :tabs="tabs" :active="activeTab" label="Réglages" @select="selectTab" />
 
           <div v-show="activeTab === 'askobot'" id="panel-askobot" role="tabpanel" aria-labelledby="tab-askobot">
             <section class="settings__section">
@@ -223,6 +213,7 @@
 import { defineComponent } from "vue";
 import ChatBubble from "@/components/ui/ChatBubble.vue";
 import SnakeLoader from "@/components/ui/SnakeLoader.vue";
+import TabBar from "@/components/ui/TabBar.vue";
 import { savedVoices, type PageVoice } from "@/data/pageVoices";
 import manager from "@/services/manager";
 import { useDashboardStore, type DashboardUser } from "@/stores/dashboard";
@@ -286,6 +277,10 @@ interface ChannelSettings {
   overlayHidden: boolean;
 }
 
+interface SettingsResponse extends ChannelSettings {
+  avatarUrl: string | null;
+}
+
 const TABS: Tab[] = [
   { id: "askobot", label: "Askobot" },
   { id: "twitch", label: "Twitch" },
@@ -307,10 +302,12 @@ export default defineComponent({
   components: {
     ChatBubble,
     SnakeLoader,
+    TabBar,
   },
   data() {
     return {
       status: "loading" as Status,
+      avatarUrl: null as string | null,
       form: {
         battlegrounds: true,
         leaderboard: true,
@@ -442,22 +439,8 @@ export default defineComponent({
     manager.trigger("example-voice", null);
   },
   methods: {
-    selectTab(tabId: TabId): void {
+    selectTab(tabId: string): void {
       this.$router.replace({ hash: `#${tabId}` });
-    },
-    onTabKeydown(event: KeyboardEvent): void {
-      const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
-      const step = steps[event.key];
-      if (!step) return;
-
-      const currentPosition = this.tabs.findIndex((tab) => tab.id === this.activeTab);
-      const nextPosition = (currentPosition + step + this.tabs.length) % this.tabs.length;
-      const nextTab = this.tabs[nextPosition];
-      if (!nextTab) return;
-
-      event.preventDefault();
-      this.selectTab(nextTab.id);
-      document.getElementById(`tab-${nextTab.id}`)?.focus();
     },
     async requestDiscord(method: string, path = "", body?: DiscordSettings): Promise<Response> {
       const options: RequestInit = { method };
@@ -542,7 +525,9 @@ export default defineComponent({
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
-      this.applySettings((await response.json()) as ChannelSettings);
+      const settings = (await response.json()) as SettingsResponse;
+      this.avatarUrl = settings.avatarUrl;
+      this.applySettings(settings);
     },
     applySettings(settings: ChannelSettings): void {
       this.otherDisabledCategories = settings.disabledCategories.filter(
@@ -682,18 +667,47 @@ export default defineComponent({
   margin-top: 18px;
 }
 
-.settings__admin {
+.settings__account {
   position: absolute;
   top: 0;
   right: 0;
   display: flex;
+  gap: 6px;
+}
+
+.settings__channel {
+  display: flex;
   align-items: center;
   gap: 7px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 10px 0 3px;
   border-radius: 4px;
   background: var(--ink-color);
   color: #ffffff;
+  font-family: var(--font-tag);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.settings__channel:not(:has(img)) {
+  padding-left: 10px;
+}
+
+.settings__channel img {
+  border-radius: 3px;
+}
+
+.settings__admin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--ink-color);
+  border-radius: 4px;
+  color: var(--ink-color);
   font-family: var(--font-tag);
   font-size: 10.5px;
   font-weight: 700;
@@ -706,66 +720,11 @@ export default defineComponent({
   width: 6px;
   height: 6px;
   background: var(--orange-color);
-  transition: var(--hover-fade);
 }
 
 .settings__admin:hover {
-  background: var(--orange-color);
-  color: var(--ink-color);
-}
-
-.settings__admin:hover .settings__admin-square {
-  background: var(--ink-color);
-}
-
-.settings__tabs {
-  display: flex;
-  gap: 3px;
-  margin-top: 16px;
-  padding: 3px;
-  border-radius: 6px;
-  background: rgb(29 29 31 / 0.07);
-}
-
-.settings__tab {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--muted-dark-color);
-  font-family: var(--font-tag);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.settings__tab:hover {
-  background: rgb(255 255 255 / 0.7);
-  color: var(--ink-color);
-}
-
-.settings__tab:focus-visible {
-  outline: 2px solid var(--label-color);
-  outline-offset: 2px;
-}
-
-.settings__tab--active,
-.settings__tab--active:hover {
   background: var(--ink-color);
   color: #ffffff;
-}
-
-.settings__tab--active::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin-right: 8px;
-  background: var(--orange-color);
 }
 
 .settings__section {
@@ -1015,6 +974,11 @@ export default defineComponent({
 }
 
 @media (max-width: 767px) {
+  .settings__account {
+    position: static;
+    margin: 10px 0 0 8px;
+  }
+
   .settings__row {
     flex-wrap: wrap;
   }
